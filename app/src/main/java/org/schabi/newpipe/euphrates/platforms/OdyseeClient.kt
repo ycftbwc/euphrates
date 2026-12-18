@@ -44,6 +44,9 @@ object OdyseeClient {
     private const val PAGE_SIZE = 25
     private const val MAX_CACHE_ENTRIES = 500
     private val CLAIM_ID_REGEX = Regex("^[0-9a-f]{40}$", RegexOption.IGNORE_CASE)
+    private val HLS_BANDWIDTH_REGEX = Regex("""BANDWIDTH=(\d+)""")
+    private val HLS_RESOLUTION_REGEX = Regex("""RESOLUTION=(\d+)x(\d+)""")
+    private val HLS_CODECS_REGEX = Regex("""CODECS="([^"]+)"""")
 
     private val RESERVED_FIRST_SEGMENTS = setOf(
         "trending",
@@ -59,6 +62,18 @@ object OdyseeClient {
         "notifications",
         "settings",
         "wallet"
+    )
+
+    private val TRENDING_EXCLUDED_TAGS = listOf(
+        "porn",
+        "porno",
+        "nsfw",
+        "mature",
+        "xxx",
+        "sex",
+        "c:members-only",
+        "c:purchase",
+        "c:rental"
     )
 
     private val claimIdCache = ConcurrentHashMap<String, String>()
@@ -109,7 +124,7 @@ object OdyseeClient {
     private fun getText(url: String): String? {
         val req = Request.Builder()
             .url(url)
-            .header("Accept", "application/json")
+            .header("Accept", "*/*")
             .header("Origin", "https://odysee.com")
             .header("Referer", "https://odysee.com/")
             .header("User-Agent", BROWSER_UA)
@@ -119,6 +134,115 @@ object OdyseeClient {
                 if (resp.isSuccessful) resp.body.string() else null
             }
         }.getOrNull()
+    }
+
+    private fun resolveStreamingEndpoint(
+        streamingUrl: String
+    ): Triple<String, Boolean, List<YtDlpFormatData>> {
+        val initialIsHls = streamingUrl.contains(".m3u8", ignoreCase = true)
+        val headReq = Request.Builder()
+            .url(streamingUrl)
+            .head()
+            .header("Origin", "https://odysee.com")
+            .header("Referer", "https://odysee.com/")
+            .header("User-Agent", BROWSER_UA)
+            .build()
+
+        var resolvedUrl = streamingUrl
+        var contentType = ""
+        runCatching {
+            httpClient().newCall(headReq).execute().use { resp ->
+                if (resp.isSuccessful) {
+                    resolvedUrl = resp.request.url.toString()
+                    contentType = resp.header("Content-Type").orEmpty()
+                }
+            }
+        }
+
+        val isHls = initialIsHls ||
+            resolvedUrl.contains(".m3u8", ignoreCase = true) ||
+            contentType.contains("mpegurl", ignoreCase = true)
+        if (!isHls) {
+            return Triple(resolvedUrl, false, emptyList())
+        }
+        val m3u8Text = getText(resolvedUrl).orEmpty()
+        val variants = if (m3u8Text.isNotBlank()) {
+            parseMasterM3u8Variants(m3u8Text, resolvedUrl)
+        } else {
+            emptyList()
+        }
+        return Triple(resolvedUrl, true, variants)
+    }
+
+    internal fun parseMasterM3u8Variants(
+        m3u8Text: String,
+        baseUrl: String
+    ): List<YtDlpFormatData> {
+        val lines = m3u8Text.lines()
+        val variants = ArrayList<YtDlpFormatData>()
+        var pendingInfo: String? = null
+        val baseUri = runCatching { URI(baseUrl) }.getOrNull()
+
+        for (rawLine in lines) {
+            val line = rawLine.trim()
+            if (line.isEmpty()) continue
+            if (line.startsWith("#EXT-X-STREAM-INF:", ignoreCase = true)) {
+                pendingInfo = line
+                continue
+            }
+            if (line.startsWith("#")) continue
+
+            val info = pendingInfo ?: continue
+            pendingInfo = null
+
+            val variantUrl = if (baseUri != null) {
+                runCatching { baseUri.resolve(line).toString() }.getOrDefault(line)
+            } else {
+                line
+            }
+            val bandwidth = HLS_BANDWIDTH_REGEX.find(info)?.groupValues?.getOrNull(1)
+                ?.toIntOrNull() ?: 0
+            val resMatch = HLS_RESOLUTION_REGEX.find(info)
+            val width = resMatch?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 0
+            val height = resMatch?.groupValues?.getOrNull(2)?.toIntOrNull() ?: 0
+            val codecs = HLS_CODECS_REGEX.find(info)?.groupValues?.getOrNull(1).orEmpty()
+            val vcodec = if (codecs.contains("avc1", ignoreCase = true)) "avc1" else "avc1"
+            val acodec = if (codecs.contains("mp4a", ignoreCase = true)) "mp4a" else "mp4a"
+            val resLabel = if (height > 0) "${height}p" else "720p"
+
+            variants.add(
+                YtDlpFormatData(
+                    formatId = "hls-${if (height > 0) "${height}p" else variants.size}",
+                    url = variantUrl,
+                    manifestUrl = variantUrl,
+                    ext = "m3u8",
+                    vcodec = vcodec,
+                    acodec = acodec,
+                    width = width,
+                    height = height,
+                    tbr = bandwidth / 1000,
+                    resolution = resLabel
+                )
+            )
+        }
+        return variants.sortedWith(
+            compareByDescending<YtDlpFormatData> { it.height }.thenByDescending { it.tbr }
+        )
+    }
+
+    internal fun extractClaimIdCandidate(urlOrId: String): String? {
+        val trimmed = urlOrId.trim().substringBefore('?').substringBefore('#')
+        val path = if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+            trimmed.substringAfter("://").substringAfter('/', "")
+        } else {
+            trimmed.removePrefix("lbry://")
+        }
+        val candidate = path.trim('/')
+        return if ('/' !in candidate && CLAIM_ID_REGEX.matches(candidate)) {
+            candidate.lowercase()
+        } else {
+            null
+        }
     }
 
     fun lbryUrlToOdyseeUrl(lbryUrl: String): String {
@@ -139,15 +263,18 @@ object OdyseeClient {
             return "lbry://${trimmed.substring(7).trim('/')}"
         }
         val path = if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-            runCatching { URI(trimmed).rawPath }.getOrNull().orEmpty()
+            runCatching { URI(trimmed).rawPath }.getOrNull()
+                ?: trimmed.substringAfter("://").substringAfter('/', "")
+                    .substringBefore('?').substringBefore('#')
         } else {
             trimmed.substringBefore('?').substringBefore('#')
         }
         val segments = path.trim('/').split('/')
             .filter { it.isNotEmpty() }
             .map { seg ->
+                val safePlus = seg.replace("+", "%2B")
                 val decoded = runCatching {
-                    URLDecoder.decode(seg, Charsets.UTF_8.name())
+                    URLDecoder.decode(safePlus, Charsets.UTF_8.name())
                 }.getOrDefault(seg)
                 decoded.replace(':', '#')
             }
@@ -206,6 +333,9 @@ object OdyseeClient {
             p.array("claim_type").value("stream").end()
             p.array("stream_types").value("video").end()
             p.value("fee_amount", "<=0")
+            val notTags = p.array("not_tags")
+            for (tag in TRENDING_EXCLUDED_TAGS) notTags.value(tag)
+            notTags.end()
             p.array("order_by").value("trending_group").value("trending_mixed").end()
             p.value("no_totals", true)
             p.value("has_source", true)
@@ -285,17 +415,17 @@ object OdyseeClient {
         val info = parseChannelResolveJson(result, channelUrl) ?: return null
         cachePut(channelIdCache, normalizeKey(channelUrl), info.id)
         cachePut(channelIdCache, normalizeKey(info.url), info.id)
+        cachePut(channelIdCache, normalizeKey("https://odysee.com/${info.id}"), info.id)
         return info
     }
 
     fun fetchChannelVideos(channelUrl: String, pageToken: String?): PlatformVideosPage {
         val page = pageToken?.toIntOrNull()?.coerceAtLeast(1) ?: 1
         val rawTrimmed = channelUrl.trim()
-        val channelClaimId = if (CLAIM_ID_REGEX.matches(rawTrimmed)) {
-            rawTrimmed
-        } else {
-            channelIdCache[normalizeKey(rawTrimmed)] ?: fetchChannel(rawTrimmed)?.id
-        } ?: return PlatformVideosPage(emptyList())
+        val channelClaimId = extractClaimIdCandidate(rawTrimmed)
+            ?: channelIdCache[normalizeKey(rawTrimmed)]
+            ?: fetchChannel(rawTrimmed)?.id
+            ?: return PlatformVideosPage(emptyList())
 
         val result = postJsonRpc(LBRY_API_URL, "claim_search") { p ->
             p.array("channel_ids").value(channelClaimId).end()
@@ -315,13 +445,27 @@ object OdyseeClient {
 
     fun extractStream(url: String): YtDlpMediaData? {
         val lbryUri = odyseeUrlToLbryUri(url)
-        if (lbryUri == "lbry://") return null
+        var claim = if (lbryUri != "lbry://") {
+            postJsonRpc(LBRY_API_URL, "resolve") { p ->
+                p.array("urls").value(lbryUri).end()
+            }?.let(::firstValidClaim)
+        } else {
+            null
+        }
 
-        val resolveResult = postJsonRpc(LBRY_API_URL, "resolve") { p ->
-            p.array("urls").value(lbryUri).end()
-        } ?: return null
+        if (claim == null) {
+            val fallbackClaimId = claimIdCache[normalizeKey(url)] ?: extractClaimIdCandidate(url)
+            if (!fallbackClaimId.isNullOrBlank()) {
+                val searchRes = postJsonRpc(LBRY_API_URL, "claim_search") { p ->
+                    p.array("claim_ids").value(fallbackClaimId).end()
+                    p.value("page_size", 1)
+                    p.value("no_totals", true)
+                }
+                claim = searchRes?.getArray("items", null)?.getObject(0, null)
+            }
+        }
+        if (claim == null) return null
 
-        val claim = firstValidClaim(resolveResult) ?: return null
         val claimId = claim.getString("claim_id", "").trim()
         if (claimId.isEmpty()) return null
 
@@ -337,6 +481,7 @@ object OdyseeClient {
 
         val valueObj = claim.getObject("value", null)
         val sourceObj = valueObj?.getObject("source", null)
+        val sdHash = sourceObj?.getString("sd_hash", "")?.trim().orEmpty()
         val signingCh = claim.getObject("signing_channel", null)
         val channelClaimId = signingCh?.getString("claim_id", "")?.trim().orEmpty()
 
@@ -353,26 +498,45 @@ object OdyseeClient {
             }
         }
 
-        val getResult = if (liveStreamUrl.isEmpty()) {
-            val permUri = claim.getString("permanent_url", "").ifBlank { lbryUri }
-            var res = postJsonRpc(LBRY_API_URL, "get") { p ->
+        if (liveStreamUrl.isNotEmpty()) {
+            return parseStreamResolveAndGetJson(
+                requestUrl = url,
+                claim = claim,
+                getResult = null,
+                liveStreamUrl = liveStreamUrl
+            )
+        }
+
+        val permUri = claim.getString("permanent_url", "").ifBlank { lbryUri }
+        var getResult = postJsonRpc(LBRY_API_URL, "get") { p ->
+            p.value("uri", permUri)
+        }
+        if (getResult == null || getResult.getString("streaming_url", "").isBlank()) {
+            getResult = postJsonRpc(LBRY_API_URL, "get") { p ->
                 p.value("uri", permUri)
             }
-            if (res == null || res.getString("streaming_url", "").isBlank()) {
-                res = postJsonRpc(LBRY_API_URL, "get") { p ->
-                    p.value("uri", permUri)
+        }
+
+        val rawStreamingUrl = getResult?.getString("streaming_url", "")?.trim().orEmpty()
+            .ifBlank {
+                if (sdHash.length >= 6) {
+                    "https://player.odycdn.com/v6/streams/$claimId/${sdHash.take(6)}.mp4"
+                } else {
+                    ""
                 }
             }
-            res
-        } else {
-            null
-        }
+        if (rawStreamingUrl.isEmpty()) return null
+
+        val (resolvedUrl, isResolvedHls, hlsVariants) = resolveStreamingEndpoint(rawStreamingUrl)
 
         return parseStreamResolveAndGetJson(
             requestUrl = url,
             claim = claim,
             getResult = getResult,
-            liveStreamUrl = liveStreamUrl
+            liveStreamUrl = "",
+            resolvedStreamUrl = resolvedUrl,
+            isResolvedHls = isResolvedHls,
+            hlsVariants = hlsVariants
         )
     }
 
@@ -509,7 +673,10 @@ object OdyseeClient {
         requestUrl: String,
         claim: JsonObject,
         getResult: JsonObject?,
-        liveStreamUrl: String = ""
+        liveStreamUrl: String = "",
+        resolvedStreamUrl: String = "",
+        isResolvedHls: Boolean = false,
+        hlsVariants: List<YtDlpFormatData> = emptyList()
     ): YtDlpMediaData? {
         val claimId = claim.getString("claim_id", "").trim()
         if (claimId.isEmpty()) return null
@@ -565,14 +732,16 @@ object OdyseeClient {
 
         val isLive = liveStreamUrl.isNotBlank()
         var streamingUrl = liveStreamUrl.ifBlank {
-            getResult?.getString("streaming_url", "")?.trim().orEmpty()
+            resolvedStreamUrl.ifBlank {
+                getResult?.getString("streaming_url", "")?.trim().orEmpty()
+            }
         }
         if (streamingUrl.isEmpty() && sdHash.length >= 6) {
             streamingUrl = "https://player.odycdn.com/v6/streams/$claimId/${sdHash.take(6)}.mp4"
         }
         if (streamingUrl.isEmpty()) return null
 
-        val isHls = isLive || streamingUrl.lowercase().contains(".m3u8")
+        val isHls = isLive || isResolvedHls || streamingUrl.lowercase().contains(".m3u8")
         val isAudioOnly = !isHls && (streamType == "audio" || mediaType.startsWith("audio/"))
         val ext = when {
             isHls -> "m3u8"
@@ -581,26 +750,33 @@ object OdyseeClient {
             mediaType.contains("webm") -> "webm"
             else -> "mp4"
         }
-        val format = if (isAudioOnly) {
-            YtDlpFormatData(
-                formatId = "odysee-audio",
-                url = streamingUrl,
-                ext = ext,
-                vcodec = "none",
-                acodec = if (ext == "mp3") "mp3" else "mp4a",
-                abr = 128
+
+        val formats = when {
+            hlsVariants.isNotEmpty() -> hlsVariants
+
+            isAudioOnly -> listOf(
+                YtDlpFormatData(
+                    formatId = "odysee-audio",
+                    url = streamingUrl,
+                    ext = ext,
+                    vcodec = "none",
+                    acodec = if (ext == "mp3") "mp3" else "mp4a",
+                    abr = 128
+                )
             )
-        } else {
-            YtDlpFormatData(
-                formatId = if (isHls) "odysee-hls" else "odysee-mp4",
-                url = streamingUrl,
-                manifestUrl = if (isHls) streamingUrl else null,
-                ext = ext,
-                vcodec = if (ext == "webm") "vp9" else "avc1",
-                acodec = if (ext == "webm") "opus" else "mp4a",
-                width = width,
-                height = height,
-                resolution = if (height > 0) "${height}p" else "720p"
+
+            else -> listOf(
+                YtDlpFormatData(
+                    formatId = if (isHls) "odysee-hls" else "odysee-mp4",
+                    url = streamingUrl,
+                    manifestUrl = if (isHls) streamingUrl else null,
+                    ext = ext,
+                    vcodec = if (ext == "webm") "vp9" else "avc1",
+                    acodec = if (ext == "webm") "opus" else "mp4a",
+                    width = width,
+                    height = height,
+                    resolution = if (height > 0) "${height}p" else "720p"
+                )
             )
         }
 
@@ -614,13 +790,13 @@ object OdyseeClient {
             uploaderUrl = uploaderUrl,
             uploaderAvatarUrl = uploaderAvatar,
             manifestUrl = if (isHls) streamingUrl else "",
-            directUrl = streamingUrl,
+            directUrl = formats.firstOrNull()?.url ?: streamingUrl,
             directExt = ext,
             thumbnailUrls = thumbs,
             tags = tags,
             licence = valueObj.getString("license", "").trim(),
             isLive = isLive,
-            formats = listOf(format)
+            formats = formats
         )
     }
 

@@ -129,6 +129,26 @@ private fun isOdyseeHost(host: String): Boolean {
         host.endsWith(".lbry.tv")
 }
 
+private fun extractHostAndPath(url: String): Pair<String, String>? {
+    val trimmed = url.trim()
+    val parsed = runCatching { URI(trimmed) }.getOrNull()
+    if (parsed != null && !parsed.host.isNullOrBlank()) {
+        return parsed.host.lowercase() to parsed.path.orEmpty()
+    }
+    if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) return null
+    val afterScheme = trimmed.substringAfter("://")
+    val hostPort = afterScheme.substringBefore('/').substringBefore('?').substringBefore('#')
+    val host = hostPort.substringBefore(':').lowercase()
+    if (host.isBlank()) return null
+    val rest = afterScheme.substringAfter('/', "")
+    val path = if (rest.isEmpty() && '/' !in afterScheme) {
+        ""
+    } else {
+        "/${rest.substringBefore('?').substringBefore('#')}"
+    }
+    return host to path
+}
+
 private class UnsupportedListLinkHandlerFactory : ListLinkHandlerFactory() {
     override fun getId(url: String): String = ""
 
@@ -159,9 +179,7 @@ private class YtDlpStreamLinkHandlerFactory(
     }
 
     override fun onAcceptUrl(url: String): Boolean {
-        val uri = runCatching { URI(url) }.getOrNull() ?: return false
-        val host = uri.host?.lowercase().orEmpty()
-        val path = uri.path.orEmpty()
+        val (host, path) = extractHostAndPath(url) ?: return false
         val lowerPath = path.lowercase()
         return when (platform) {
             ExternalPlatform.BITCHUTE ->
@@ -190,8 +208,7 @@ private class YtDlpChannelLinkHandlerFactory(
     private val platform: ExternalPlatform
 ) : ListLinkHandlerFactory() {
     override fun getId(url: String): String {
-        val uri = runCatching { URI(url) }.getOrNull()
-        val path = uri?.path?.trim('/') ?: url.trim('/')
+        val path = extractHostAndPath(url)?.second?.trim('/') ?: url.trim('/')
         return when (platform) {
             ExternalPlatform.BITCHUTE ->
                 path.removePrefix("channel/").substringBefore('/').trim()
@@ -246,9 +263,7 @@ private class YtDlpChannelLinkHandlerFactory(
     }
 
     override fun onAcceptUrl(url: String): Boolean {
-        val uri = runCatching { URI(url) }.getOrNull() ?: return false
-        val host = uri.host?.lowercase().orEmpty()
-        val path = uri.path.orEmpty()
+        val (host, path) = extractHostAndPath(url) ?: return false
         val lowerPath = path.lowercase()
         return when (platform) {
             ExternalPlatform.BITCHUTE ->
@@ -402,7 +417,12 @@ private class YtDlpChannelExtractor(
 
     override fun getTabs(): List<ListLinkHandler> {
         assertPageFetched()
-        val tabId = info?.id?.takeIf { it.isNotBlank() } ?: linkHandler.id
+        val tabId = if (platform == ExternalPlatform.ODYSEE) {
+            info?.url?.takeIf { it.isNotBlank() }?.let { channelTabLH.getId(it) }
+                ?: linkHandler.id
+        } else {
+            info?.id?.takeIf { it.isNotBlank() } ?: linkHandler.id
+        }
         return listOf(channelTabLH.fromQuery(tabId, listOf(ChannelTabs.VIDEOS), ""))
     }
 }

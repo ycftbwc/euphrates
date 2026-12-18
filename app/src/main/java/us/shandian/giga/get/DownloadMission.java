@@ -9,6 +9,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import org.schabi.newpipe.DownloaderImpl;
+import org.schabi.newpipe.euphrates.network.EuphratesDataSourceFactory;
 
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -224,6 +225,7 @@ public class DownloadMission extends Mission {
         conn.setRequestProperty("User-Agent", DownloaderImpl.USER_AGENT);
         conn.setRequestProperty("Accept", "*/*");
         conn.setRequestProperty("Accept-Encoding", "*");
+        EuphratesDataSourceFactory.applyHeaders(conn);
 
         if (headRequest) conn.setRequestMethod("HEAD");
 

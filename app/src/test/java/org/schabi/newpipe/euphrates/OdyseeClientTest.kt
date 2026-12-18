@@ -6,6 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.schabi.newpipe.euphrates.network.EuphratesDataSourceFactory
 import org.schabi.newpipe.euphrates.platforms.EuphratesServices
 import org.schabi.newpipe.euphrates.platforms.ExternalPlatform
 import org.schabi.newpipe.euphrates.platforms.OdyseeClient
@@ -291,5 +292,54 @@ class OdyseeClientTest {
         assertEquals("https://odysee.com/@Odysee:8", commentsPage.items[0].uploaderUrl)
         assertTrue(commentsPage.items[0].isPinned)
         assertTrue(commentsPage.items[0].isCreator)
+    }
+
+    @Test
+    fun checksOdyseeHeadersMasterM3u8VariantsClaimIdsAndPlusPreservation() {
+        assertTrue(EuphratesDataSourceFactory.requiresOdyseeHeaders("player.odycdn.com"))
+        assertTrue(EuphratesDataSourceFactory.requiresOdyseeHeaders("odysee.com"))
+        assertTrue(EuphratesDataSourceFactory.requiresOdyseeHeaders("stream.odysee.live"))
+        assertFalse(EuphratesDataSourceFactory.requiresOdyseeHeaders("googlevideo.com"))
+        assertFalse(EuphratesDataSourceFactory.requiresOdyseeHeaders("youtube.com"))
+        assertFalse(EuphratesDataSourceFactory.requiresOdyseeHeaders(null))
+
+        val m3u8 = """
+            #EXTM3U
+            #EXT-X-VERSION:6
+            #EXT-X-STREAM-INF:BANDWIDTH=655600,RESOLUTION=640x360,CODECS="avc1.4d401f,mp4a.40.2"
+            v2.m3u8
+
+            #EXT-X-STREAM-INF:BANDWIDTH=4026000,RESOLUTION=1920x1080,CODECS="avc1.4d402a,mp4a.40.2"
+            v0.m3u8
+
+            #EXT-X-STREAM-INF:BANDWIDTH=2890800,RESOLUTION=1280x720,CODECS="avc1.4d4020,mp4a.40.2"
+            v1.m3u8
+
+            #EXT-X-STREAM-INF:BANDWIDTH=215600,RESOLUTION=256x144,CODECS="avc1.4d400b,mp4a.40.2"
+            v3.m3u8
+        """.trimIndent()
+        val variants = OdyseeClient.parseMasterM3u8Variants(
+            m3u8,
+            "https://player.odycdn.com/v6/streams/abc/def/master.m3u8"
+        )
+        assertEquals(4, variants.size)
+        assertEquals("1080p", variants[0].resolution)
+        assertEquals(
+            "https://player.odycdn.com/v6/streams/abc/def/v0.m3u8",
+            variants[0].manifestUrl
+        )
+        assertEquals("720p", variants[1].resolution)
+        assertEquals("360p", variants[2].resolution)
+        assertEquals("144p", variants[3].resolution)
+
+        val hex40 = "80d2590ad04e36fb1d077a9b9e3a8bba76defdf8"
+        assertEquals(hex40, OdyseeClient.extractClaimIdCandidate(hex40))
+        assertEquals(hex40, OdyseeClient.extractClaimIdCandidate("https://odysee.com/$hex40/"))
+        assertEquals(null, OdyseeClient.extractClaimIdCandidate("https://odysee.com/@Odysee:8"))
+
+        assertEquals(
+            "lbry://@Dev#1/C++-guide#a",
+            OdyseeClient.odyseeUrlToLbryUri("https://odysee.com/@Dev:1/C++-guide:a")
+        )
     }
 }
