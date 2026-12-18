@@ -9,7 +9,7 @@ object SleepTimerManager {
     private const val FADE_WINDOW_MS = 10_000L
     private const val TICK_MS = 500L
 
-    private val handler = Handler(Looper.getMainLooper())
+    private val handler: Handler by lazy { Handler(Looper.getMainLooper()) }
     private var playerRef: WeakReference<Player>? = null
     private var targetEndMs: Long = 0L
     private var stopAtEndOfStream: Boolean = false

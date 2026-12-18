@@ -42,7 +42,7 @@ import org.schabi.newpipe.views.ChaptersSeekBar
 
 object EuphratesPlayerUiHelper {
     private val controllers = WeakHashMap<VideoPlayerUi, PlayerRuntime>()
-    private val mainHandler = Handler(Looper.getMainLooper())
+    private val mainHandler: Handler by lazy { Handler(Looper.getMainLooper()) }
 
     private const val MENU_ID_SLEEP_TIMER = 0x7E01
     private const val MENU_ID_MUSIC_MODE = 0x7E02
@@ -361,7 +361,9 @@ object EuphratesPlayerUiHelper {
         disposables: CompositeDisposable
     ) {
         val ctx = fragment.context ?: return
-        if (EuphratesPrefs.isOriginalTitlesEnabled(ctx) && info.name != null) {
+        if ((EuphratesPrefs.isOriginalTitlesEnabled(ctx) || EuphratesPrefs.isDeArrowEnabled(ctx)) &&
+            info.name != null
+        ) {
             titleView.text = info.name
         }
         if (info.serviceId == 0 && EuphratesPrefs.isRydEnabled(ctx) && info.dislikeCount < 0) {

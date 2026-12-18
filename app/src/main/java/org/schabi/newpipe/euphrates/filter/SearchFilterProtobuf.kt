@@ -3,7 +3,7 @@ package org.schabi.newpipe.euphrates.filter
 import com.grack.nanojson.JsonParser
 import com.grack.nanojson.JsonWriter
 import java.io.ByteArrayOutputStream
-import java.util.Base64
+import okio.ByteString.Companion.toByteString
 
 enum class SearchSortOrder(val protoValue: Int?, val label: String) {
     RELEVANCE(null, "Relevance"),
@@ -97,7 +97,7 @@ object SearchFilterProtobuf {
         }
         val out = root.toByteArray()
         if (out.isEmpty()) return null
-        return Base64.getEncoder().encodeToString(out)
+        return out.toByteString().base64()
     }
 
     @JvmStatic

@@ -59,6 +59,7 @@ object PlaylistSortFilterHelper {
     }
 
     @JvmStatic
+    @JvmOverloads
     fun filterAndSortHistory(
         entries: List<StreamStatisticsEntry>,
         query: String,

@@ -2,10 +2,12 @@ package org.schabi.newpipe.euphrates.auth
 
 import android.content.Context
 import com.grack.nanojson.JsonParser
+import java.lang.reflect.Field
 import java.net.URLEncoder
 import okhttp3.Request
 import org.schabi.newpipe.DownloaderImpl
 import org.schabi.newpipe.euphrates.settings.EuphratesPrefs
+import org.schabi.newpipe.extractor.Info
 import org.schabi.newpipe.extractor.stream.StreamInfo
 
 object OriginalTitleResolver {
@@ -13,6 +15,18 @@ object OriginalTitleResolver {
         override fun removeEldestEntry(
             eldest: MutableMap.MutableEntry<String, String>
         ): Boolean = size > 256
+    }
+
+    private val infoNameField: Field? by lazy {
+        runCatching {
+            Info::class.java.getDeclaredField("name").apply { isAccessible = true }
+        }.getOrNull()
+    }
+
+    @JvmStatic
+    fun setInfoName(info: StreamInfo, newTitle: String) {
+        if (newTitle.isBlank()) return
+        runCatching { infoNameField?.set(info, newTitle) }
     }
 
     @JvmStatic
@@ -23,14 +37,14 @@ object OriginalTitleResolver {
 
         val cached = synchronized(cache) { cache[videoId] }
         if (!cached.isNullOrBlank()) {
-            info.name = cached
+            setInfoName(info, cached)
             return
         }
 
         val resolved = fetchOriginalTitle(videoId)
         if (!resolved.isNullOrBlank()) {
             synchronized(cache) { cache[videoId] = resolved }
-            info.name = resolved
+            setInfoName(info, resolved)
         }
     }
 

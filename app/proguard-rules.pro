@@ -63,6 +63,9 @@
 -keep class com.yausername.youtubedl_android.** { *; }
 -keep class com.fasterxml.jackson.** { *; }
 -keep class org.conscrypt.** { *; }
+-keepclassmembers class org.schabi.newpipe.extractor.Info {
+    private final java.lang.String name;
+}
 -dontwarn com.fasterxml.jackson.**
 -dontwarn org.apache.commons.**
 -dontwarn org.conscrypt.**

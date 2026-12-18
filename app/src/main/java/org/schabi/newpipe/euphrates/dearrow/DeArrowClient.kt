@@ -31,7 +31,7 @@ object DeArrowClient {
             ?: return
         val branding = fetchBranding(videoId) ?: return
         if (!branding.title.isNullOrBlank()) {
-            info.name = branding.title
+            OriginalTitleResolver.setInfoName(info, branding.title)
         }
     }
 

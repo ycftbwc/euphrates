@@ -24,7 +24,7 @@ class YouTubeAuthTest {
         assertNotNull(hash1)
         assertEquals(hash1, hash2)
         assertTrue(hash1!!.startsWith("SAPISIDHASH 1700000000_"))
-        assertEquals(62, hash1.length)
+        assertEquals(63, hash1.length)
         assertNull(YouTubeAuthManager.buildSapisidHash("PREF=tz=UTC"))
     }
 

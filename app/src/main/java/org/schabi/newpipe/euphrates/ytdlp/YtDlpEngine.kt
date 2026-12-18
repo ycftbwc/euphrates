@@ -106,7 +106,7 @@ object YtDlpEngine {
             fps = fmt.fps,
             abr = fmt.abr,
             tbr = fmt.tbr,
-            resolution = fmt.resolution.orEmpty()
+            resolution = if (fmt.height > 0) "${fmt.height}p" else (fmt.formatNote ?: fmt.format ?: "")
         )
     }
 }

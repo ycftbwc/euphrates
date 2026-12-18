@@ -8,6 +8,8 @@ import org.schabi.newpipe.euphrates.auth.OriginalTitleResolver
 import org.schabi.newpipe.euphrates.dearrow.DeArrowClient
 import org.schabi.newpipe.euphrates.ryd.RydClient
 import org.schabi.newpipe.euphrates.ryd.RydVotes
+import org.schabi.newpipe.extractor.stream.StreamInfo
+import org.schabi.newpipe.extractor.stream.StreamType
 
 class RydAndDeArrowTest {
     @Test
@@ -49,5 +51,19 @@ class RydAndDeArrowTest {
         )
         assertEquals("dQw4w9WgXcQ", OriginalTitleResolver.extractYouTubeId("https://youtu.be/dQw4w9WgXcQ?t=5"))
         assertEquals("dQw4w9WgXcQ", OriginalTitleResolver.extractYouTubeId("https://www.youtube.com/shorts/dQw4w9WgXcQ"))
+    }
+
+    @Test
+    fun overridesImmutableStreamInfoNameForOriginalTitleAndDeArrow() {
+        val info = StreamInfo(
+            0,
+            "dQw4w9WgXcQ",
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            "Localized Title",
+            StreamType.VIDEO_STREAM
+        )
+        OriginalTitleResolver.setInfoName(info, "Original Creator Title")
+        assertEquals("Original Creator Title", info.name)
     }
 }
