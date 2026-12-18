@@ -58,50 +58,65 @@ object EuphratesPrefs {
     const val KEY_SEARCH_PRESETS_JSON = "euphrates_search_presets_json"
 
     @JvmStatic
-    fun prefs(context: Context): SharedPreferences =
-        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    fun prefs(context: Context): SharedPreferences {
+        return context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    }
 
     @JvmStatic
-    fun isSponsorBlockEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_SB_ENABLED, true)
+    fun isSponsorBlockEnabled(context: Context): Boolean {
+        return prefs(context).getBoolean(KEY_SB_ENABLED, true)
+    }
 
     @JvmStatic
-    fun isSponsorBlockBilibiliEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_SB_BILIBILI, true)
+    fun isSponsorBlockBilibiliEnabled(context: Context): Boolean {
+        return prefs(context).getBoolean(KEY_SB_BILIBILI, true)
+    }
 
     @JvmStatic
-    fun getSponsorBlockApiUrl(context: Context): String =
-        prefs(context).getString(KEY_SB_API_URL, "https://sponsor.ajay.app")
+    fun getSponsorBlockApiUrl(context: Context): String {
+        return prefs(context).getString(KEY_SB_API_URL, "https://sponsor.ajay.app")
             ?.trim()?.trimEnd('/')?.ifEmpty { "https://sponsor.ajay.app" }
             ?: "https://sponsor.ajay.app"
+    }
 
     @JvmStatic
-    fun getSponsorBlockCategoryAction(context: Context, apiKey: String, defaultAction: String): String =
-        prefs(context).getString(KEY_SB_CAT_PREFIX + apiKey, defaultAction) ?: defaultAction
+    fun getSponsorBlockCategoryAction(
+        context: Context,
+        apiKey: String,
+        defaultAction: String
+    ): String {
+        return prefs(context).getString(KEY_SB_CAT_PREFIX + apiKey, defaultAction) ?: defaultAction
+    }
 
     @JvmStatic
-    fun getSponsorBlockWhitelistedChannels(context: Context): Set<String> =
-        parseLines(prefs(context).getString(KEY_SB_WHITELIST, "") ?: "")
+    fun getSponsorBlockWhitelistedChannels(context: Context): Set<String> {
+        return parseLines(prefs(context).getString(KEY_SB_WHITELIST, "") ?: "")
+    }
 
     @JvmStatic
-    fun isRydEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_RYD_ENABLED, true)
+    fun isRydEnabled(context: Context): Boolean {
+        return prefs(context).getBoolean(KEY_RYD_ENABLED, true)
+    }
 
     @JvmStatic
-    fun isRydPercentageEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_RYD_PERCENTAGE, false)
+    fun isRydPercentageEnabled(context: Context): Boolean {
+        return prefs(context).getBoolean(KEY_RYD_PERCENTAGE, false)
+    }
 
     @JvmStatic
-    fun isDeArrowEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_DEARROW_ENABLED, false)
+    fun isDeArrowEnabled(context: Context): Boolean {
+        return prefs(context).getBoolean(KEY_DEARROW_ENABLED, false)
+    }
 
     @JvmStatic
-    fun isOriginalTitlesEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_ORIGINAL_TITLES, false)
+    fun isOriginalTitlesEnabled(context: Context): Boolean {
+        return prefs(context).getBoolean(KEY_ORIGINAL_TITLES, false)
+    }
 
     @JvmStatic
-    fun getYouTubeCookies(context: Context): String =
-        prefs(context).getString(KEY_YT_COOKIES, "")?.trim() ?: ""
+    fun getYouTubeCookies(context: Context): String {
+        return prefs(context).getString(KEY_YT_COOKIES, "")?.trim() ?: ""
+    }
 
     @JvmStatic
     fun setYouTubeCookies(context: Context, cookies: String) {
@@ -109,28 +124,34 @@ object EuphratesPrefs {
     }
 
     @JvmStatic
-    fun getYtDlpMode(context: Context): String =
-        prefs(context).getString(KEY_YTDLP_MODE, "AUTO") ?: "AUTO"
+    fun getYtDlpMode(context: Context): String {
+        return prefs(context).getString(KEY_YTDLP_MODE, "AUTO") ?: "AUTO"
+    }
 
     @JvmStatic
-    fun isYtDlpNightly(context: Context): Boolean =
-        prefs(context).getString(KEY_YTDLP_CHANNEL, "STABLE") == "NIGHTLY"
+    fun isYtDlpNightly(context: Context): Boolean {
+        return prefs(context).getString(KEY_YTDLP_CHANNEL, "STABLE") == "NIGHTLY"
+    }
 
     @JvmStatic
-    fun isHideShortsEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_HIDE_SHORTS, false)
+    fun isHideShortsEnabled(context: Context): Boolean {
+        return prefs(context).getBoolean(KEY_HIDE_SHORTS, false)
+    }
 
     @JvmStatic
-    fun isHidePaidEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_HIDE_PAID, false)
+    fun isHidePaidEnabled(context: Context): Boolean {
+        return prefs(context).getBoolean(KEY_HIDE_PAID, false)
+    }
 
     @JvmStatic
-    fun getBlockedKeywords(context: Context): List<String> =
-        parseLineList(prefs(context).getString(KEY_BLOCKED_KEYWORDS, "") ?: "")
+    fun getBlockedKeywords(context: Context): List<String> {
+        return parseLineList(prefs(context).getString(KEY_BLOCKED_KEYWORDS, "") ?: "")
+    }
 
     @JvmStatic
-    fun getBlockedChannels(context: Context): Set<String> =
-        parseLines(prefs(context).getString(KEY_BLOCKED_CHANNELS, "") ?: "")
+    fun getBlockedChannels(context: Context): Set<String> {
+        return parseLines(prefs(context).getString(KEY_BLOCKED_CHANNELS, "") ?: "")
+    }
 
     @JvmStatic
     fun addBlockedChannel(context: Context, channelEntry: String) {
@@ -145,58 +166,71 @@ object EuphratesPrefs {
     }
 
     @JvmStatic
-    fun getCommentBlockedKeywords(context: Context): List<String> =
-        parseLineList(prefs(context).getString(KEY_COMMENT_KEYWORDS, "") ?: "")
+    fun getCommentBlockedKeywords(context: Context): List<String> {
+        return parseLineList(prefs(context).getString(KEY_COMMENT_KEYWORDS, "") ?: "")
+    }
 
     @JvmStatic
-    fun getCommentMinLikes(context: Context): Int =
-        parseIntPref(prefs(context), KEY_COMMENT_MIN_LIKES, 0).coerceAtLeast(0)
+    fun getCommentMinLikes(context: Context): Int {
+        return parseIntPref(prefs(context), KEY_COMMENT_MIN_LIKES, 0).coerceAtLeast(0)
+    }
 
     @JvmStatic
-    fun getPreferredVideoCodec(context: Context): String =
-        prefs(context).getString(KEY_VIDEO_CODEC, "AUTO") ?: "AUTO"
+    fun getPreferredVideoCodec(context: Context): String {
+        return prefs(context).getString(KEY_VIDEO_CODEC, "AUTO") ?: "AUTO"
+    }
 
     @JvmStatic
-    fun getPreferredAudioCodec(context: Context): String =
-        prefs(context).getString(KEY_AUDIO_CODEC, "AUTO") ?: "AUTO"
+    fun getPreferredAudioCodec(context: Context): String {
+        return prefs(context).getString(KEY_AUDIO_CODEC, "AUTO") ?: "AUTO"
+    }
 
     @JvmStatic
-    fun getMaxPlaybackSpeed(context: Context): Double =
-        (prefs(context).getString(KEY_MAX_SPEED, "3.0")?.toDoubleOrNull() ?: 3.0)
+    fun getMaxPlaybackSpeed(context: Context): Double {
+        return (prefs(context).getString(KEY_MAX_SPEED, "3.0")?.toDoubleOrNull() ?: 3.0)
             .coerceIn(1.5, 5.0)
+    }
 
     @JvmStatic
-    fun isLongPressSpeedEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_LONG_PRESS_SPEED, true)
+    fun isLongPressSpeedEnabled(context: Context): Boolean {
+        return prefs(context).getBoolean(KEY_LONG_PRESS_SPEED, true)
+    }
 
     @JvmStatic
-    fun getLongPressSpeedMultiplier(context: Context): Float =
-        (prefs(context).getString(KEY_LONG_PRESS_MULTIPLIER, "2.0")?.toFloatOrNull() ?: 2.0f)
+    fun getLongPressSpeedMultiplier(context: Context): Float {
+        return (prefs(context).getString(KEY_LONG_PRESS_MULTIPLIER, "2.0")?.toFloatOrNull() ?: 2.0f)
             .coerceIn(1.25f, 5.0f)
+    }
 
     @JvmStatic
-    fun isSwipeToSeekEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_SWIPE_SEEK, true)
+    fun isSwipeToSeekEnabled(context: Context): Boolean {
+        return prefs(context).getBoolean(KEY_SWIPE_SEEK, true)
+    }
 
     @JvmStatic
-    fun isPinchToZoomEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_PINCH_ZOOM, true)
+    fun isPinchToZoomEnabled(context: Context): Boolean {
+        return prefs(context).getBoolean(KEY_PINCH_ZOOM, true)
+    }
 
     @JvmStatic
-    fun isScreenLockEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_SCREEN_LOCK, true)
+    fun isScreenLockEnabled(context: Context): Boolean {
+        return prefs(context).getBoolean(KEY_SCREEN_LOCK, true)
+    }
 
     @JvmStatic
-    fun isExternalMediaButtonSeekEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_MEDIA_BTN_SEEK, false)
+    fun isExternalMediaButtonSeekEnabled(context: Context): Boolean {
+        return prefs(context).getBoolean(KEY_MEDIA_BTN_SEEK, false)
+    }
 
     @JvmStatic
-    fun isMusicModeAutoEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_MUSIC_MODE_AUTO, false)
+    fun isMusicModeAutoEnabled(context: Context): Boolean {
+        return prefs(context).getBoolean(KEY_MUSIC_MODE_AUTO, false)
+    }
 
     @JvmStatic
-    fun isDanmakuEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_DANMAKU_ENABLED, true)
+    fun isDanmakuEnabled(context: Context): Boolean {
+        return prefs(context).getBoolean(KEY_DANMAKU_ENABLED, true)
+    }
 
     @JvmStatic
     fun setDanmakuEnabled(context: Context, enabled: Boolean) {
@@ -204,60 +238,74 @@ object EuphratesPrefs {
     }
 
     @JvmStatic
-    fun getDanmakuOpacity(context: Context): Int =
-        prefs(context).getInt(KEY_DANMAKU_OPACITY, 85).coerceIn(20, 100)
+    fun getDanmakuOpacity(context: Context): Int {
+        return prefs(context).getInt(KEY_DANMAKU_OPACITY, 85).coerceIn(20, 100)
+    }
 
     @JvmStatic
-    fun getDanmakuTextSizeSp(context: Context): Int =
-        parseIntPref(prefs(context), KEY_DANMAKU_TEXT_SIZE, 16).coerceIn(10, 32)
+    fun getDanmakuTextSizeSp(context: Context): Int {
+        return parseIntPref(prefs(context), KEY_DANMAKU_TEXT_SIZE, 16).coerceIn(10, 32)
+    }
 
     @JvmStatic
-    fun getDanmakuMaxLines(context: Context): Int =
-        parseIntPref(prefs(context), KEY_DANMAKU_MAX_LINES, 8).coerceIn(2, 20)
+    fun getDanmakuMaxLines(context: Context): Int {
+        return parseIntPref(prefs(context), KEY_DANMAKU_MAX_LINES, 8).coerceIn(2, 20)
+    }
 
     @JvmStatic
-    fun isConscryptEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_CONSCRYPT_ENABLED, false)
+    fun isConscryptEnabled(context: Context): Boolean {
+        return prefs(context).getBoolean(KEY_CONSCRYPT_ENABLED, false)
+    }
 
     @JvmStatic
-    fun getDohProvider(context: Context): String =
-        prefs(context).getString(KEY_DOH_PROVIDER, "OFF") ?: "OFF"
+    fun getDohProvider(context: Context): String {
+        return prefs(context).getString(KEY_DOH_PROVIDER, "OFF") ?: "OFF"
+    }
 
     @JvmStatic
-    fun getDohCustomUrl(context: Context): String =
-        prefs(context).getString(KEY_DOH_CUSTOM_URL, "")?.trim() ?: ""
+    fun getDohCustomUrl(context: Context): String {
+        return prefs(context).getString(KEY_DOH_CUSTOM_URL, "")?.trim() ?: ""
+    }
 
     @JvmStatic
-    fun getProxyType(context: Context): String =
-        prefs(context).getString(KEY_PROXY_TYPE, "NONE") ?: "NONE"
+    fun getProxyType(context: Context): String {
+        return prefs(context).getString(KEY_PROXY_TYPE, "NONE") ?: "NONE"
+    }
 
     @JvmStatic
-    fun getProxyHost(context: Context): String =
-        prefs(context).getString(KEY_PROXY_HOST, "")?.trim() ?: ""
+    fun getProxyHost(context: Context): String {
+        return prefs(context).getString(KEY_PROXY_HOST, "")?.trim() ?: ""
+    }
 
     @JvmStatic
-    fun getProxyPort(context: Context): Int =
-        parseIntPref(prefs(context), KEY_PROXY_PORT, 1080).coerceIn(1, 65535)
+    fun getProxyPort(context: Context): Int {
+        return parseIntPref(prefs(context), KEY_PROXY_PORT, 1080).coerceIn(1, 65535)
+    }
 
     @JvmStatic
-    fun isCensorshipCircumventionEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_CENSOR_BYPASS, false)
+    fun isCensorshipCircumventionEnabled(context: Context): Boolean {
+        return prefs(context).getBoolean(KEY_CENSOR_BYPASS, false)
+    }
 
     @JvmStatic
-    fun isScheduledBackupEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_BACKUP_ENABLED, false)
+    fun isScheduledBackupEnabled(context: Context): Boolean {
+        return prefs(context).getBoolean(KEY_BACKUP_ENABLED, false)
+    }
 
     @JvmStatic
-    fun getBackupIntervalDays(context: Context): Int =
-        parseIntPref(prefs(context), KEY_BACKUP_INTERVAL_DAYS, 7).coerceIn(1, 90)
+    fun getBackupIntervalDays(context: Context): Int {
+        return parseIntPref(prefs(context), KEY_BACKUP_INTERVAL_DAYS, 7).coerceIn(1, 90)
+    }
 
     @JvmStatic
-    fun getBackupRetentionCount(context: Context): Int =
-        parseIntPref(prefs(context), KEY_BACKUP_RETENTION, 5).coerceIn(1, 50)
+    fun getBackupRetentionCount(context: Context): Int {
+        return parseIntPref(prefs(context), KEY_BACKUP_RETENTION, 5).coerceIn(1, 50)
+    }
 
     @JvmStatic
-    fun getBackupFolderUri(context: Context): String =
-        prefs(context).getString(KEY_BACKUP_FOLDER_URI, "")?.trim() ?: ""
+    fun getBackupFolderUri(context: Context): String {
+        return prefs(context).getString(KEY_BACKUP_FOLDER_URI, "")?.trim() ?: ""
+    }
 
     @JvmStatic
     fun setBackupFolderUri(context: Context, uri: String) {
@@ -265,8 +313,9 @@ object EuphratesPrefs {
     }
 
     @JvmStatic
-    fun getSearchPresetsJson(context: Context): String =
-        prefs(context).getString(KEY_SEARCH_PRESETS_JSON, "[]") ?: "[]"
+    fun getSearchPresetsJson(context: Context): String {
+        return prefs(context).getString(KEY_SEARCH_PRESETS_JSON, "[]") ?: "[]"
+    }
 
     @JvmStatic
     fun setSearchPresetsJson(context: Context, json: String) {
@@ -281,9 +330,11 @@ object EuphratesPrefs {
         }
     }
 
-    private fun parseLineList(raw: String): List<String> =
-        raw.split('\n', ',').map { it.trim() }.filter { it.isNotEmpty() }
+    private fun parseLineList(raw: String): List<String> {
+        return raw.split('\n', ',').map { it.trim() }.filter { it.isNotEmpty() }
+    }
 
-    private fun parseLines(raw: String): Set<String> =
-        parseLineList(raw).map { it.lowercase() }.toSet()
+    private fun parseLines(raw: String): Set<String> {
+        return parseLineList(raw).map { it.lowercase() }.toSet()
+    }
 }

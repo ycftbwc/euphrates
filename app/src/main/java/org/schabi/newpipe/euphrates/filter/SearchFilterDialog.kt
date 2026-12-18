@@ -50,15 +50,30 @@ object SearchFilterDialog {
             SearchDurationFilter.entries.indexOf(current.duration)
         )
 
-        val hdBox = CheckBox(context).apply { text = "HD"; isChecked = current.hd }
-        val fourKBox = CheckBox(context).apply { text = "4K"; isChecked = current.fourK }
-        val subBox = CheckBox(context).apply { text = "Subtitles/CC"; isChecked = current.subtitles }
+        val hdBox = CheckBox(context).apply {
+            text = "HD"
+            isChecked = current.hd
+        }
+        val fourKBox = CheckBox(context).apply {
+            text = "4K"
+            isChecked = current.fourK
+        }
+        val subBox = CheckBox(context).apply {
+            text = "Subtitles/CC"
+            isChecked = current.subtitles
+        }
         val ccBox = CheckBox(context).apply {
             text = "Creative Commons"
             isChecked = current.creativeCommons
         }
-        val liveBox = CheckBox(context).apply { text = "Live"; isChecked = current.live }
-        val hdrBox = CheckBox(context).apply { text = "HDR"; isChecked = current.hdr }
+        val liveBox = CheckBox(context).apply {
+            text = "Live"
+            isChecked = current.live
+        }
+        val hdrBox = CheckBox(context).apply {
+            text = "HDR"
+            isChecked = current.hdr
+        }
         listOf(hdBox, fourKBox, subBox, ccBox, liveBox, hdrBox).forEach(container::addView)
 
         val presets = SearchFilterPresetStore.loadPresets(context)

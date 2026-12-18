@@ -126,8 +126,9 @@ object YtDlpStreamInfoMapper {
         return info
     }
 
-    private fun hasCodec(codec: String): Boolean =
-        codec.isNotBlank() && !codec.equals("none", ignoreCase = true)
+    private fun hasCodec(codec: String): Boolean {
+        return codec.isNotBlank() && !codec.equals("none", ignoreCase = true)
+    }
 
     private fun buildVideoStream(
         fmt: YtDlpFormatData,

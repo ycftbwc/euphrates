@@ -135,14 +135,17 @@ object EuphratesNetworkHelper {
                 "https://cloudflare-dns.com/dns-query",
                 listOf("1.1.1.1", "1.0.0.1")
             )
+
             "QUAD9" -> DohSpec(
                 "https://dns.quad9.net/dns-query",
                 listOf("9.9.9.9", "149.112.112.112")
             )
+
             "ADGUARD" -> DohSpec(
                 "https://dns.adguard-dns.com/dns-query",
                 listOf("94.140.14.14", "94.140.15.15")
             )
+
             "CUSTOM" -> {
                 if (customUrl.startsWith("https://")) {
                     DohSpec(customUrl, emptyList())
@@ -150,6 +153,7 @@ object EuphratesNetworkHelper {
                     null
                 }
             }
+
             else -> null
         }
     }

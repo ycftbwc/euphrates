@@ -105,18 +105,21 @@ object EuphratesPlaylistUiHelper {
                 }
                 true
             }
+
             MENU_SHUFFLE_PLAY -> {
                 val streams = visibleLocalItems.filterIsInstance<PlaylistStreamEntry>()
                     .map { it.toStreamInfoItem() }
                 shuffleAndPlay(context, streams)
                 true
             }
+
             MENU_DOWNLOAD_ALL -> {
                 val streams = visibleLocalItems.filterIsInstance<PlaylistStreamEntry>()
                     .map { it.toStreamInfoItem() }
                 PlaylistDownloadHelper.showDownloadPlaylistDialog(context, streams, disposables)
                 true
             }
+
             else -> false
         }
     }
@@ -136,6 +139,7 @@ object EuphratesPlaylistUiHelper {
                 }
                 true
             }
+
             MENU_DATE_FILTER -> {
                 val opts = HistoryDateFilter.entries
                 val labels = opts.map { it.label }.toTypedArray()
@@ -149,6 +153,7 @@ object EuphratesPlaylistUiHelper {
                     .show()
                 true
             }
+
             else -> false
         }
     }
@@ -166,10 +171,12 @@ object EuphratesPlaylistUiHelper {
                 shuffleAndPlay(context, streams)
                 true
             }
+
             MENU_DOWNLOAD_ALL -> {
                 PlaylistDownloadHelper.showDownloadPlaylistDialog(context, streams, disposables)
                 true
             }
+
             else -> false
         }
     }

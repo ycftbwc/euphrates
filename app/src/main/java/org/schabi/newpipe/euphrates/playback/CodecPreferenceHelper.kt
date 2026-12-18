@@ -51,8 +51,14 @@ object CodecPreferenceHelper {
     ): List<VideoStream> {
         if (streams.size <= 1 || preference == "AUTO") return streams
         val effectivePref = when (preference) {
-            "AV1" -> if (av1Supported) "AV1" else if (vp9Supported) "VP9" else "AUTO"
+            "AV1" -> when {
+                av1Supported -> "AV1"
+                vp9Supported -> "VP9"
+                else -> "AUTO"
+            }
+
             "VP9" -> if (vp9Supported) "VP9" else "AUTO"
+
             else -> preference
         }
         if (effectivePref == "AUTO") return streams
@@ -84,9 +90,27 @@ object CodecPreferenceHelper {
         val isH264 = codec.contains("avc") || codec.contains("h264") ||
             (format == MediaFormat.MPEG_4 && !isAv1 && !isVp9)
         return when (pref) {
-            "AV1" -> if (isAv1) 3 else if (isVp9) 2 else if (isH264) 1 else 0
-            "VP9" -> if (isVp9) 3 else if (isH264) 2 else if (isAv1) 1 else 0
-            "H264" -> if (isH264) 3 else if (isVp9) 2 else if (isAv1) 1 else 0
+            "AV1" -> when {
+                isAv1 -> 3
+                isVp9 -> 2
+                isH264 -> 1
+                else -> 0
+            }
+
+            "VP9" -> when {
+                isVp9 -> 3
+                isH264 -> 2
+                isAv1 -> 1
+                else -> 0
+            }
+
+            "H264" -> when {
+                isH264 -> 3
+                isVp9 -> 2
+                isAv1 -> 1
+                else -> 0
+            }
+
             else -> 0
         }
     }

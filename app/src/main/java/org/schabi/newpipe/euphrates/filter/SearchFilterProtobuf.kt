@@ -48,12 +48,13 @@ data class SearchFilterConfig(
     val fourK: Boolean = false,
     val hdr: Boolean = false
 ) {
-    fun isEmpty(): Boolean =
-        sort == SearchSortOrder.RELEVANCE &&
+    fun isEmpty(): Boolean {
+        return sort == SearchSortOrder.RELEVANCE &&
             uploadDate == SearchUploadDate.ANY &&
             type == SearchResultType.ANY &&
             duration == SearchDurationFilter.ANY &&
             !hd && !subtitles && !creativeCommons && !live && !fourK && !hdr
+    }
 }
 
 object SearchFilterProtobuf {

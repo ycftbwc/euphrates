@@ -39,14 +39,19 @@ object PlaylistSortFilterHelper {
         }
         return when (sort) {
             PlaylistSortOption.DEFAULT -> filtered
+
             PlaylistSortOption.TITLE_ASC -> filtered.sortedBy { it.streamEntity.title.lowercase() }
+
             PlaylistSortOption.TITLE_DESC -> filtered.sortedByDescending {
                 it.streamEntity.title.lowercase()
             }
+
             PlaylistSortOption.UPLOADER_ASC -> filtered.sortedBy {
                 it.streamEntity.uploader.lowercase()
             }
+
             PlaylistSortOption.DURATION_ASC -> filtered.sortedBy { it.streamEntity.duration }
+
             PlaylistSortOption.DURATION_DESC -> filtered.sortedByDescending {
                 it.streamEntity.duration
             }
@@ -77,14 +82,19 @@ object PlaylistSortFilterHelper {
         }
         return when (sort) {
             PlaylistSortOption.DEFAULT -> filtered
+
             PlaylistSortOption.TITLE_ASC -> filtered.sortedBy { it.streamEntity.title.lowercase() }
+
             PlaylistSortOption.TITLE_DESC -> filtered.sortedByDescending {
                 it.streamEntity.title.lowercase()
             }
+
             PlaylistSortOption.UPLOADER_ASC -> filtered.sortedBy {
                 it.streamEntity.uploader.lowercase()
             }
+
             PlaylistSortOption.DURATION_ASC -> filtered.sortedBy { it.streamEntity.duration }
+
             PlaylistSortOption.DURATION_DESC -> filtered.sortedByDescending {
                 it.streamEntity.duration
             }

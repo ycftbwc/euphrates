@@ -35,8 +35,9 @@ enum class SponsorBlockCategory(
     );
 
     companion object {
-        fun fromApiKey(key: String): SponsorBlockCategory? =
-            entries.firstOrNull { it.apiKey == key }
+        fun fromApiKey(key: String): SponsorBlockCategory? {
+            return entries.firstOrNull { it.apiKey == key }
+        }
     }
 }
 

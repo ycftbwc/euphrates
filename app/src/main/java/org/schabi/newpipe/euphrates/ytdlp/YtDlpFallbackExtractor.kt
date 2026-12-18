@@ -33,6 +33,7 @@ object YtDlpFallbackExtractor {
 
         return when (EuphratesPrefs.getYtDlpMode(context)) {
             "OFF" -> enrichedUpstream
+
             "ALWAYS_YOUTUBE" -> {
                 if (serviceId == 0) {
                     extractViaYtDlpSingle(context, serviceId, url, showNotice = false)
@@ -41,6 +42,7 @@ object YtDlpFallbackExtractor {
                     enrichedUpstream
                 }
             }
+
             else -> {
                 enrichedUpstream.onErrorResumeNext { upstreamError ->
                     extractViaYtDlpSingle(context, serviceId, url, showNotice = true)

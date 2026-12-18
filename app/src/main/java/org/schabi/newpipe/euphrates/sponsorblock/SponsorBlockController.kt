@@ -26,13 +26,15 @@ class SponsorBlockController(
         unskippedUuids.clear()
     }
 
-    fun highlightSegment(): SponsorBlockSegment? =
-        segments.firstOrNull {
+    fun highlightSegment(): SponsorBlockSegment? {
+        return segments.firstOrNull {
             it.category == SponsorBlockCategory.POI_HIGHLIGHT || it.actionType == "poi"
         }
+    }
 
-    fun canUnskip(nowMs: Long = System.currentTimeMillis()): Boolean =
-        lastSkippedSegment != null && (nowMs - lastAutoSkippedAtMs) <= 12_000L
+    fun canUnskip(nowMs: Long = System.currentTimeMillis()): Boolean {
+        return lastSkippedSegment != null && (nowMs - lastAutoSkippedAtMs) <= 12_000L
+    }
 
     fun markUnskipped(): Long? {
         val seg = lastSkippedSegment ?: return null
@@ -62,7 +64,9 @@ class SponsorBlockController(
                         unskippedUuids.add(seg.uuid)
                         SkipDecision.AutoSkip(seg, seg.endMs)
                     }
+
                     SponsorBlockAction.MANUAL_SKIP -> SkipDecision.ShowManualSkip(seg)
+
                     SponsorBlockAction.HIGHLIGHT_ONLY,
                     SponsorBlockAction.IGNORE -> SkipDecision.None
                 }

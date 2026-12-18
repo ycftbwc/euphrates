@@ -269,8 +269,11 @@ object EuphratesPlayerUiHelper {
                 playerUi.player.seekTo(decision.targetMs)
                 showUnskipPill(playerUi, rt, decision.segment)
             }
+
             is SkipDecision.ShowManualSkip -> showManualSkipPill(playerUi, rt, decision.segment)
+
             is SkipDecision.ShowHighlight -> showHighlightPill(playerUi, rt, decision.segment)
+
             SkipDecision.None -> {
                 if (!rt.sbController.canUnskip() && rt.sbController.highlightSegment() == null) {
                     rt.sbPill?.visibility = View.GONE
@@ -408,12 +411,14 @@ object EuphratesPlayerUiHelper {
                 }
                 true
             }
+
             MENU_ID_SLEEP_TIMER -> {
                 if (player != null) {
                     SleepTimerDialog.show(context, player)
                 }
                 true
             }
+
             else -> false
         }
     }

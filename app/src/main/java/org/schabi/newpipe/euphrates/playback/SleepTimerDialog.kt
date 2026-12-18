@@ -31,9 +31,13 @@ object SleepTimerDialog {
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> applyMinutes(context, player, 15)
+
                     1 -> applyMinutes(context, player, 30)
+
                     2 -> applyMinutes(context, player, 45)
+
                     3 -> applyMinutes(context, player, 60)
+
                     4 -> {
                         SleepTimerManager.startEndOfStream(player)
                         Toast.makeText(
@@ -45,7 +49,9 @@ object SleepTimerDialog {
                             Toast.LENGTH_SHORT
                         ).show()
                     }
+
                     5 -> showCustomMinutesDialog(context, player)
+
                     6 -> {
                         SleepTimerManager.cancel()
                         Toast.makeText(

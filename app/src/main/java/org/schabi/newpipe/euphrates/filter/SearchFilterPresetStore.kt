@@ -11,8 +11,9 @@ data class SearchFilterPreset(
 )
 
 object SearchFilterPresetStore {
-    fun loadPresets(context: Context): List<SearchFilterPreset> =
-        fromJson(EuphratesPrefs.getSearchPresetsJson(context))
+    fun loadPresets(context: Context): List<SearchFilterPreset> {
+        return fromJson(EuphratesPrefs.getSearchPresetsJson(context))
+    }
 
     fun savePreset(context: Context, name: String, config: SearchFilterConfig) {
         val cleaned = name.trim()
@@ -72,6 +73,7 @@ object SearchFilterPresetStore {
         out
     }.getOrElse { emptyList() }
 
-    private inline fun <reified T : Enum<T>> enumOrDefault(raw: String, fallback: T): T =
-        enumValues<T>().firstOrNull { it.name == raw } ?: fallback
+    private inline fun <reified T : Enum<T>> enumOrDefault(raw: String, fallback: T): T {
+        return enumValues<T>().firstOrNull { it.name == raw } ?: fallback
+    }
 }

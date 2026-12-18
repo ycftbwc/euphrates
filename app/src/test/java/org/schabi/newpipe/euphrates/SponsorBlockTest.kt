@@ -48,8 +48,11 @@ class SponsorBlockTest {
     @Test
     fun autoSkipAndUnskipPreventsReSkippingSameSegment() {
         val ctrl = org.schabi.newpipe.euphrates.sponsorblock.SponsorBlockController { cat ->
-            if (cat == SponsorBlockCategory.SPONSOR) SponsorBlockAction.AUTO_SKIP
-            else SponsorBlockAction.MANUAL_SKIP
+            if (cat == SponsorBlockCategory.SPONSOR) {
+                SponsorBlockAction.AUTO_SKIP
+            } else {
+                SponsorBlockAction.MANUAL_SKIP
+            }
         }
         ctrl.setSegments(
             listOf(
