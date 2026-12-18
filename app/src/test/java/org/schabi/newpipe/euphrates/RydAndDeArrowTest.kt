@@ -57,11 +57,12 @@ class RydAndDeArrowTest {
     fun overridesImmutableStreamInfoNameForOriginalTitleAndDeArrow() {
         val info = StreamInfo(
             0,
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            StreamType.VIDEO_STREAM,
             "dQw4w9WgXcQ",
-            "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-            "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
             "Localized Title",
-            StreamType.VIDEO_STREAM
+            0
         )
         OriginalTitleResolver.setInfoName(info, "Original Creator Title")
         assertEquals("Original Creator Title", info.name)
