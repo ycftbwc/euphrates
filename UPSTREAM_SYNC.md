@@ -5,27 +5,25 @@ Euphrates tracks `TeamNewPipe/NewPipe` (`v0.29.3`) on the `upstream` remote as a
 ## Design Rules Keeping Merges Conflict-Free
 1. **Isolated Kotlin package**: All feature code lives under `app/src/main/java/org/schabi/newpipe/euphrates/`.
 2. **Isolated XML resources**: All strings, arrays, preference XMLs, and layouts use `euphrates_*.xml` filenames. Upstream `strings.xml` is never edited so Weblate translation updates never conflict.
-3. **Unmodified Room DB schema**: Euphrates stores its preferences and presets in `euphrates_prefs`, preserving 100% database backup/restore compatibility with NewPipe.
-4. **Upstream `NewPipeExtractor` untouched**: Extended platform support (`yt-dlp`, BitChute, Rumble) and fallback extraction wrap `ExtractorHelper.getStreamInfo` and `RouterActivity` at runtime without maintaining a second extractor fork.
+3. **Unmodified Room DB schema**: Euphrates stores its preferences in NewPipe's default `SharedPreferences` (with automatic one-time migration from legacy `euphrates_prefs`), preserving 100% Room database and settings backup/restore compatibility with NewPipe.
+4. **Upstream `NewPipeExtractor` untouched**: Extended platform support (`EuphratesServices` for BitChute ID `5` and Rumble ID `6`, plus `yt-dlp` fallback) wraps `ExtractorHelper`, `ServiceHelper`, and `RouterActivity` at runtime without maintaining a second extractor fork.
 
 ## Minimal Upstream Hook Points
-Every touch in an upstream file is annotated with `// [Euphrates]`:
-- `gradle/libs.versions.toml`, `app/build.gradle.kts`, `app/proguard-rules.pro`: `conscrypt-android`, `okhttp-dnsoverhttps`, `youtubedl-android`, `minSdk 24`, ABI split properties, `dependenciesInfo` disabled.
-- `app/src/main/AndroidManifest.xml`: `YouTubeLoginActivity` registration + BitChute/Rumble/BiliBili intent filters in `RouterActivity`.
-- `app/src/main/res/xml/main_settings.xml` & `SettingsResourceRegistry.java`: Top-level Euphrates settings entry & fragment registry.
-- `App.kt`: Early Conscrypt provider installation & `ScheduledBackupWorker.syncSchedule`.
+Every touch in an upstream file is kept minimal and localized:
+- `gradle/libs.versions.toml`, `app/build.gradle.kts`, `app/proguard-rules.pro`: `conscrypt-android`, `okhttp-dnsoverhttps`, `youtubedl-android`, `minSdk 24`, `versionCodeOverride`, ABI split properties, `dependenciesInfo` disabled.
+- `app/src/main/AndroidManifest.xml`: `extractNativeLibs="true"`, `YouTubeLoginActivity` registration, and BitChute/Rumble/BiliBili intent filters in `RouterActivity`.
+- `res/xml/main_settings.xml`, `res/xml/video_audio_settings.xml`, `res/xml/content_settings.xml`, `res/xml/backup_restore_settings.xml`, `BackupRestoreSettingsFragment.java`, `SettingsResourceRegistry.java`: Native settings hierarchy integration, `EuphratesBackupPrefsBinder.bind(this)`, and fragment registry entries (`EuphratesSponsorBlockSettingsFragment`, `EuphratesNetworkSettingsFragment`, `EuphratesYouTubeSettingsFragment`, `EuphratesFilterSettingsFragment`, `EuphratesExtractorSettingsFragment`, `EuphratesPlaybackSettingsFragment`, `EuphratesDanmakuSettingsFragment`).
+- `App.kt`: Early Conscrypt provider installation, `ScheduledBackupWorker.syncSchedule`, and `YtDlpEngine.initAsync`.
 - `DownloaderImpl.java`: Network builder hook (Conscrypt/DoH/Proxy), `reinitWithNetworkSettings`, YouTube auth headers, anti-censor headers, and YouTube `sp` search param injection.
-- `util/ExtractorHelper.java`: `YtDlpFallbackExtractor.wrapGetStreamInfo` in `getStreamInfo`.
-- `RouterActivity.java`: Fallback routing for `YtDlpUrlHelper.isSupportedExternalUrl`.
-- `MainActivity.java`: *More Platforms* navigation drawer item.
+- Native service switcher & custom service routing (`EuphratesServices` for BitChute ID `5` and Rumble ID `6`): `util/ServiceHelper.kt`, `util/ThemeHelper.java`, `res/values/styles_services.xml`, `util/ExtractorHelper.java` (also `YtDlpFallbackExtractor.wrapGetStreamInfo`), `RouterActivity.java`, `util/NavigationHelper.java`, `util/text/InternalUrlsHandler.java`, `fragments/list/kiosk/DefaultKioskFragment.java`, `fragments/list/kiosk/KioskFragment.java`, `fragments/list/search/SearchFragment.java` (also *Advanced Filters* menu item & external `yt-dlp` URL opening), `settings/SelectKioskFragment.java`, `local/subscription/SubscriptionFragment.kt`, `settings/tabs/Tab.java`, `error/ErrorInfo.kt`, `local/feed/service/FeedLoadManager.kt`.
+- `MainActivity.java`: `EuphratesServices` service dropdown support and `YtDlpProgressUiHelper.attach`/`detach` Snackbar lifecycle hooks.
 - `views/ChaptersSeekBar.java`: `setSponsorBlockSegments` & `SponsorBlockSeekBarDrawer.draw`.
-- `player/ui/VideoPlayerUi.java` & `player/gesture/*`: `EuphratesPlayerUiHelper` lifecycle hooks & `PlayerGestureEnhancer` hooks.
+- `player/ui/VideoPlayerUi.java` & `player/gesture/*`: `EuphratesPlayerUiHelper` lifecycle hooks (including auto-hiding SponsorBlock highlights on tap, 8s timeout, or past-timestamp seek) & `PlayerGestureEnhancer` hooks.
 - `player/helper/PlaybackParameterDialog.java`: Configurable max playback speed up to `5.0x`.
 - `player/mediasession/PlayQueueNavigator.java`: Seek-instead-of-skip on external media buttons.
 - `util/ListHelper.java`: `CodecPreferenceHelper` video/audio codec preference sorting.
-- `fragments/detail/VideoDetailFragment.java`: RYD dislikes, original title display, and auto music mode.
+- `fragments/detail/VideoDetailFragment.java`: `EuphratesServices` capability lookup, original title display, auto music mode, and Return YouTube Dislike count populated after upstream visibility reset.
 - `info_list/InfoListAdapter.java` & `info_list/dialog/InfoItemDialog.java`: `ContentFilterEngine` filtering + quick *Block channel* entry.
-- `fragments/list/search/SearchFragment.java`: *Advanced Filters* menu item (`SearchFilterDialog`).
 - `local/playlist/LocalPlaylistFragment.java`, `local/history/StatisticsPlaylistFragment.java`, `fragments/list/playlist/PlaylistFragment.java`: Search, sort, date filtering, Shuffle & Play, and full playlist download hooks.
 
 ## Merging a New Upstream Tag

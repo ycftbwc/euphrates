@@ -14,8 +14,11 @@
 ### Extractor Resilience & Extended Platforms
 - **Integrated `yt-dlp` Fallback (`youtubedl-android`)**:
   - Modes: **Automatic fallback** (runs when `NewPipeExtractor` fails), **Always prefer yt-dlp for YouTube**, or **Off**.
-  - On-device **yt-dlp self-updater** supporting Stable and Nightly channels right inside *Settings → Euphrates → Extractor & yt-dlp*.
-- **BitChute, Rumble & External Platforms**: Built-in *More Platforms* browser in the navigation drawer for BitChute & Rumble search plus direct playback/download of any `yt-dlp`-supported URL (`bilibili.com`, `nicovideo.jp`, `twitch.tv`, `vimeo.com`, `odysee.com`, etc.).
+  - Live **yt-dlp runtime unpacking & GitHub download progress**: non-blocking Snackbar updates in `MainActivity` and an inline progress bar preference inside *Settings → Content → Extractor & yt-dlp* showing current phase, percentage, and downloaded/unpacked MB vs remaining MB.
+  - On-device **yt-dlp self-updater** supporting **Stable**, **Nightly**, and **Master** channels right inside *Settings → Content → Extractor & yt-dlp*.
+- **Native BitChute & Rumble Services + External URLs**:
+  - **BitChute** (`serviceId = 5`) and **Rumble** (`serviceId = 6`) are registered alongside YouTube, SoundCloud, media.ccc.de, PeerTube, and Bandcamp inside NewPipe's native service switcher drawer with dedicated Trending kiosks, search, icons, and themes (plus automatic `yt-dlp --flat-playlist` fallback when Rumble returns HTTP 403).
+  - Paste any supported external `yt-dlp` URL (`bilibili.com`, `nicovideo.jp`, `twitch.tv`, `vimeo.com`, `odysee.com`, etc.) directly into NewPipe's search bar or share intents to stream or download.
 
 ### Playback, Player UI & Danmaku
 - **AV1 & VP9 Codec Preference**: Hardware/software decoder detection via `MediaCodecList` with prioritized sorting for AV1, VP9, H.264, Opus, and M4A.
@@ -40,7 +43,8 @@
 ## Architecture & Upstream Maintenance
 
 Euphrates is structured strictly as a **soft fork** of `TeamNewPipe/NewPipe`:
-- New features live under `app/src/main/java/org/schabi/newpipe/euphrates/` and dedicated `euphrates_*.xml` resource files.
+- Feature implementations live under `app/src/main/java/org/schabi/newpipe/euphrates/` alongside dedicated `euphrates_*.xml` resource files.
+- Settings are integrated natively into NewPipe's own preferences hierarchy (*SponsorBlock* and *Network* at top level, codecs and gestures/Danmaku inside *Video and audio*, YouTube enhancements / filters / Extractor & `yt-dlp` inside *Content*, and *Scheduled Backups* inside *Backup and restore*) and unified into default `SharedPreferences` (with one-time migration from legacy `euphrates_prefs`) so NewPipe's native backup/restore includes Euphrates settings.
 - Upstream NewPipe's Room database schema and `strings.xml` remain untouched for 100% backup compatibility and conflict-free upstream merges.
 - See [UPSTREAM_SYNC.md](UPSTREAM_SYNC.md) for the exact hook inventory and merge workflow.
 
@@ -50,7 +54,7 @@ All CI builds run via GitHub Actions (`.github/workflows/euphrates-ci.yml`):
 ```bash
 ./gradlew :app:checkDependenciesOrder :app:runCheckstyle :app:runKtlint :app:testDebugUnitTest :app:assembleRelease -PeuphratesArm64Only=true --parallel --build-cache
 ```
-Dispatching the workflow with `all_abis=true` builds signed release APKs for `arm64-v8a`, `armeabi-v7a`, `x86_64`, and `universal`.
+CI automatically increments `versionCode` (`-DversionCodeOverride=$((1017 + GITHUB_RUN_NUMBER))`) and signs release APKs with `app/euphrates-ci-dev.jks` by default (overrideable via `EUPHRATES_KEYSTORE_B64`, `EUPHRATES_KEYSTORE_PASSWORD`, `EUPHRATES_KEY_ALIAS`, and `EUPHRATES_KEY_PASSWORD` repository secrets) so successive builds upgrade in-place without uninstalling. Dispatching the workflow with `all_abis=true` builds signed release APKs for `arm64-v8a`, `armeabi-v7a`, `x86_64`, and `universal`.
 
 ## License
 
