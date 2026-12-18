@@ -10,7 +10,6 @@ import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import com.yausername.youtubedl_android.mapper.VideoFormat
 import com.yausername.youtubedl_android.mapper.VideoInfo
-import com.yausername.youtubedl_common.SharedPrefsHelper
 import io.reactivex.rxjava3.core.Observable
 import io.reactivex.rxjava3.subjects.BehaviorSubject
 import java.io.ByteArrayInputStream
@@ -336,12 +335,19 @@ object YtDlpEngine {
                 tmp.delete()
             }
             if (!bundledVersion.isNullOrBlank()) {
-                runCatching {
-                    SharedPrefsHelper.update(appContext, "dlpVersion", bundledVersion)
-                    SharedPrefsHelper.update(appContext, "dlpVersionName", bundledVersion)
-                }
+                persistDlpVersion(appContext, bundledVersion, bundledVersion)
             }
             Log.i(TAG, "Installed bundled yt-dlp $bundledVersion (was $installedVersion)")
+        }
+    }
+
+    private fun persistDlpVersion(appContext: Context, version: String, releaseName: String) {
+        runCatching {
+            appContext.getSharedPreferences("youtubedl-android", Context.MODE_PRIVATE)
+                .edit()
+                .putString("dlpVersion", version)
+                .putString("dlpVersionName", releaseName)
+                .apply()
         }
     }
 
@@ -578,8 +584,7 @@ object YtDlpEngine {
                 tempFile.copyTo(targetFile, overwrite = true)
                 tempFile.delete()
             }
-            SharedPrefsHelper.update(appContext, "dlpVersion", parsedVersion)
-            SharedPrefsHelper.update(appContext, "dlpVersionName", releaseName)
+            persistDlpVersion(appContext, parsedVersion, releaseName)
 
             val summary = buildRuntimeSummaryInternal(appContext)
             emitProgress(

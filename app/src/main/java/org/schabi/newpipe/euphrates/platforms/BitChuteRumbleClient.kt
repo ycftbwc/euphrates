@@ -74,7 +74,7 @@ object BitChuteRumbleClient {
         val url = "https://rumble.com/videos?sort=views&date=today"
         val htmlItems = fetchRumbleHtmlItems(url)
         if (htmlItems.isNotEmpty()) return htmlItems
-        val app = App.getInstance() ?: return emptyList()
+        val app = runCatching { App.instance }.getOrNull() ?: return emptyList()
         return runCatching {
             YtDlpEngine.extractFlatPlaylist(app, url, ExternalPlatform.RUMBLE, 25)
         }.getOrElse { emptyList() }
@@ -122,7 +122,7 @@ object BitChuteRumbleClient {
         val searchUrl = "https://rumble.com/search/video?q=$encoded"
         val htmlItems = fetchRumbleHtmlItems(searchUrl)
         if (htmlItems.isNotEmpty()) return htmlItems
-        val app = App.getInstance() ?: return emptyList()
+        val app = runCatching { App.instance }.getOrNull() ?: return emptyList()
         return runCatching {
             YtDlpEngine.extractFlatPlaylist(app, searchUrl, ExternalPlatform.RUMBLE, 25)
         }.getOrElse { emptyList() }
