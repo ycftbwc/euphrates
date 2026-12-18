@@ -12,10 +12,10 @@
 - **YouTube Login / Cookies**: Built-in WebView sign-in and manual cookie import (`SAPISIDHASH` + `yt-dlp` cookies support) for age-restricted or members-only videos you have access to.
 
 ### Extractor Resilience & Extended Platforms
-- **Integrated `yt-dlp` Fallback (`youtubedl-android`)**:
+- **Zero-Unpack Integrated `yt-dlp` Fallback (Python 3.12 + QuickJS)**:
+  - Bundled at APK install time directly into `nativeLibraryDir` (`scripts/bundle_ytdlp_runtime.py`): precompiled `yt-dlp` zipapp, Python 3.12 runtime + stdlib zip, OpenSSL CA bundle, and QuickJS (`libqjs.so`) are immediately available at launch with zero startup unpacking.
   - Modes: **Automatic fallback** (runs when `NewPipeExtractor` fails), **Always prefer yt-dlp for YouTube**, or **Off**.
-  - Live **yt-dlp runtime unpacking & GitHub download progress**: non-blocking Snackbar updates in `MainActivity` and an inline progress bar preference inside *Settings → Content → Extractor & yt-dlp* showing current phase, percentage, and downloaded/unpacked MB vs remaining MB.
-  - On-device **yt-dlp self-updater** supporting **Stable**, **Nightly**, and **Master** channels right inside *Settings → Content → Extractor & yt-dlp*.
+  - On-device **yt-dlp self-updater** supporting **Stable**, **Nightly**, and **Master** channels right inside *Settings → Content → Extractor & yt-dlp* with live percentage and remaining-MB progress in both the Settings bar and non-blocking Snackbar.
 - **Native BitChute & Rumble Services + External URLs**:
   - **BitChute** (`serviceId = 5`) and **Rumble** (`serviceId = 6`) are registered alongside YouTube, SoundCloud, media.ccc.de, PeerTube, and Bandcamp inside NewPipe's native service switcher drawer with dedicated Trending kiosks, search, icons, and themes (plus automatic `yt-dlp --flat-playlist` fallback when Rumble returns HTTP 403).
   - Paste any supported external `yt-dlp` URL (`bilibili.com`, `nicovideo.jp`, `twitch.tv`, `vimeo.com`, `odysee.com`, etc.) directly into NewPipe's search bar or share intents to stream or download.
@@ -50,7 +50,7 @@ Euphrates is structured strictly as a **soft fork** of `TeamNewPipe/NewPipe`:
 
 ## Building
 
-All CI builds run via GitHub Actions (`.github/workflows/euphrates-ci.yml`):
+All CI builds run via GitHub Actions (`.github/workflows/euphrates-ci.yml`), which runs `scripts/bundle_ytdlp_runtime.py` to populate `app/src/main/jniLibs/` before invoking Gradle:
 ```bash
 ./gradlew :app:checkDependenciesOrder :app:runCheckstyle :app:runKtlint :app:testDebugUnitTest :app:assembleRelease -PeuphratesArm64Only=true --parallel --build-cache
 ```
