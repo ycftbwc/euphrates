@@ -43,7 +43,8 @@ configure<ApplicationExtension> {
         applicationId = "io.euphrates.app"
         resValue("string", "app_name", "Euphrates")
         minSdk {
-            version = release(NEWPIPE_VERSION_SDK_MIN)
+            // [Euphrates] youtubedl-android 0.18.1 requires minSdk 24
+            version = release(24)
         }
         targetSdk {
             version = release(NEWPIPE_VERSION_SDK_TARGET)
