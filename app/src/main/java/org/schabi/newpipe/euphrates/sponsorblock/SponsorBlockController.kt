@@ -18,12 +18,18 @@ class SponsorBlockController(
         private set
     private var lastAutoSkippedAtMs: Long = 0L
     private val unskippedUuids = HashSet<String>()
+    private val dismissedHighlightUuids = HashSet<String>()
+    private var activeHighlightUuid: String? = null
+    private var activeHighlightShownAtMs: Long = 0L
 
     fun setSegments(newSegments: List<SponsorBlockSegment>) {
         segments = newSegments.sortedBy { it.startMs }
         lastSkippedSegment = null
         lastAutoSkippedAtMs = 0L
         unskippedUuids.clear()
+        dismissedHighlightUuids.clear()
+        activeHighlightUuid = null
+        activeHighlightShownAtMs = 0L
     }
 
     fun highlightSegment(): SponsorBlockSegment? {
@@ -33,7 +39,7 @@ class SponsorBlockController(
     }
 
     fun canUnskip(nowMs: Long = System.currentTimeMillis()): Boolean {
-        return lastSkippedSegment != null && (nowMs - lastAutoSkippedAtMs) <= 12_000L
+        return lastSkippedSegment != null && (nowMs - lastAutoSkippedAtMs) <= UNSKIP_DISPLAY_MS
     }
 
     fun markUnskipped(): Long? {
@@ -43,24 +49,29 @@ class SponsorBlockController(
         return seg.startMs
     }
 
-    fun evaluate(positionMs: Long): SkipDecision {
+    fun dismissHighlight(uuid: String? = activeHighlightUuid) {
+        if (uuid != null) {
+            dismissedHighlightUuids.add(uuid)
+        }
+        if (uuid == null || uuid == activeHighlightUuid) {
+            activeHighlightUuid = null
+            activeHighlightShownAtMs = 0L
+        }
+    }
+
+    fun evaluate(positionMs: Long, nowMs: Long = System.currentTimeMillis()): SkipDecision {
         if (segments.isEmpty()) return SkipDecision.None
+
+        // First evaluate skip segments so sponsor/intro actions take precedence over highlights
         for (seg in segments) {
-            if (seg.category == SponsorBlockCategory.POI_HIGHLIGHT || seg.actionType == "poi") {
-                if (actionResolver(seg.category) != SponsorBlockAction.IGNORE &&
-                    positionMs < seg.startMs
-                ) {
-                    return SkipDecision.ShowHighlight(seg)
-                }
-                continue
-            }
+            if (isHighlight(seg)) continue
             if (seg.endMs <= seg.startMs + 300L) continue
             if (positionMs in seg.startMs until (seg.endMs - 300L)) {
                 if (unskippedUuids.contains(seg.uuid)) continue
                 return when (actionResolver(seg.category)) {
                     SponsorBlockAction.AUTO_SKIP -> {
                         lastSkippedSegment = seg
-                        lastAutoSkippedAtMs = System.currentTimeMillis()
+                        lastAutoSkippedAtMs = nowMs
                         unskippedUuids.add(seg.uuid)
                         SkipDecision.AutoSkip(seg, seg.endMs)
                     }
@@ -72,6 +83,36 @@ class SponsorBlockController(
                 }
             }
         }
+
+        for (seg in segments) {
+            if (!isHighlight(seg)) continue
+            if (actionResolver(seg.category) == SponsorBlockAction.IGNORE) continue
+            if (dismissedHighlightUuids.contains(seg.uuid)) continue
+            if (positionMs >= seg.startMs) {
+                dismissHighlight(seg.uuid)
+                continue
+            }
+            if (activeHighlightUuid != seg.uuid) {
+                activeHighlightUuid = seg.uuid
+                activeHighlightShownAtMs = nowMs
+                return SkipDecision.ShowHighlight(seg)
+            }
+            if ((nowMs - activeHighlightShownAtMs) < HIGHLIGHT_DISPLAY_MS) {
+                return SkipDecision.ShowHighlight(seg)
+            }
+            dismissHighlight(seg.uuid)
+            return SkipDecision.None
+        }
+
         return SkipDecision.None
+    }
+
+    private fun isHighlight(seg: SponsorBlockSegment): Boolean {
+        return seg.category == SponsorBlockCategory.POI_HIGHLIGHT || seg.actionType == "poi"
+    }
+
+    companion object {
+        const val UNSKIP_DISPLAY_MS = 12_000L
+        const val HIGHLIGHT_DISPLAY_MS = 8_000L
     }
 }

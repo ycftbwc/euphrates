@@ -56,6 +56,7 @@ object EuphratesPlayerUiHelper {
         var danmakuView: DanmakuOverlayView? = null,
         var gestureEnhancer: PlayerGestureEnhancer? = null,
         var lastFetchedUrl: String? = null,
+        var sbPillAutoHideRunnable: Runnable? = null,
         val disposables: CompositeDisposable = CompositeDisposable()
     )
 
@@ -222,7 +223,7 @@ object EuphratesPlayerUiHelper {
         rt.lastFetchedUrl = streamUrl
         rt.sbController.setSegments(emptyList())
         applySeekBarSegments(playerUi, emptyList())
-        rt.sbPill?.visibility = View.GONE
+        hideSbPill(rt)
 
         val ctx = playerUi.player.context
         if (EuphratesPrefs.isSponsorBlockEnabled(ctx)) {
@@ -240,7 +241,8 @@ object EuphratesPlayerUiHelper {
                     .subscribe({ segs ->
                         rt.sbController.setSegments(segs)
                         applySeekBarSegments(playerUi, segs)
-                        updateHighlightActionIfReady(playerUi, rt)
+                        val curPos = (playerUi.player.exoPlayer?.currentPosition ?: 0L).toInt()
+                        onUpdateProgress(playerUi, curPos)
                     }, { })
             )
         }
@@ -275,8 +277,8 @@ object EuphratesPlayerUiHelper {
             is SkipDecision.ShowHighlight -> showHighlightPill(playerUi, rt, decision.segment)
 
             SkipDecision.None -> {
-                if (!rt.sbController.canUnskip() && rt.sbController.highlightSegment() == null) {
-                    rt.sbPill?.visibility = View.GONE
+                if (!rt.sbController.canUnskip()) {
+                    hideSbPill(rt)
                 }
             }
         }
@@ -285,13 +287,20 @@ object EuphratesPlayerUiHelper {
     @JvmStatic
     fun onDestroy(playerUi: VideoPlayerUi) {
         val rt = synchronized(controllers) { controllers.remove(playerUi) } ?: return
+        cancelSbPillAutoHide(rt)
         rt.disposables.clear()
         rt.danmakuView?.stop()
     }
 
-    private fun updateHighlightActionIfReady(playerUi: VideoPlayerUi, rt: PlayerRuntime) {
-        val hl = rt.sbController.highlightSegment() ?: return
-        showHighlightPill(playerUi, rt, hl)
+    private fun cancelSbPillAutoHide(rt: PlayerRuntime) {
+        rt.sbPillAutoHideRunnable?.let { mainHandler.removeCallbacks(it) }
+        rt.sbPillAutoHideRunnable = null
+    }
+
+    private fun hideSbPill(rt: PlayerRuntime) {
+        cancelSbPillAutoHide(rt)
+        rt.sbPill?.tag = null
+        rt.sbPill?.visibility = View.GONE
     }
 
     private fun showUnskipPill(
@@ -301,13 +310,23 @@ object EuphratesPlayerUiHelper {
     ) {
         val ctx = playerUi.player.context
         val pill = rt.sbPill ?: return
+        val tagKey = "unskip_${seg.uuid}"
+        cancelSbPillAutoHide(rt)
+        pill.tag = tagKey
         pill.text = "${ctx.getString(R.string.euphrates_sb_unskip)} (${seg.category.displayName})"
         pill.visibility = View.VISIBLE
         pill.setOnClickListener {
             val start = rt.sbController.markUnskipped()
             if (start != null) playerUi.player.seekTo(start)
-            pill.visibility = View.GONE
+            hideSbPill(rt)
         }
+        val autoHide = Runnable {
+            if (pill.tag == tagKey) {
+                hideSbPill(rt)
+            }
+        }
+        rt.sbPillAutoHideRunnable = autoHide
+        mainHandler.postDelayed(autoHide, SponsorBlockController.UNSKIP_DISPLAY_MS)
     }
 
     private fun showManualSkipPill(
@@ -317,11 +336,15 @@ object EuphratesPlayerUiHelper {
     ) {
         val ctx = playerUi.player.context
         val pill = rt.sbPill ?: return
+        val tagKey = "manual_${seg.uuid}"
+        if (pill.visibility == View.VISIBLE && pill.tag == tagKey) return
+        cancelSbPillAutoHide(rt)
+        pill.tag = tagKey
         pill.text = ctx.getString(R.string.euphrates_sb_skip_now, seg.category.displayName)
         pill.visibility = View.VISIBLE
         pill.setOnClickListener {
+            hideSbPill(rt)
             playerUi.player.seekTo(seg.endMs)
-            pill.visibility = View.GONE
         }
     }
 
@@ -332,12 +355,25 @@ object EuphratesPlayerUiHelper {
     ) {
         val ctx = playerUi.player.context
         val pill = rt.sbPill ?: return
+        val tagKey = "hl_${seg.uuid}"
+        if (pill.visibility == View.VISIBLE && pill.tag == tagKey) return
+        cancelSbPillAutoHide(rt)
+        pill.tag = tagKey
         pill.text = ctx.getString(R.string.euphrates_sb_jump_highlight)
         pill.visibility = View.VISIBLE
         pill.setOnClickListener {
+            rt.sbController.dismissHighlight(seg.uuid)
+            hideSbPill(rt)
             playerUi.player.seekTo(seg.startMs)
-            pill.visibility = View.GONE
         }
+        val autoHide = Runnable {
+            rt.sbController.dismissHighlight(seg.uuid)
+            if (pill.tag == tagKey) {
+                hideSbPill(rt)
+            }
+        }
+        rt.sbPillAutoHideRunnable = autoHide
+        mainHandler.postDelayed(autoHide, SponsorBlockController.HIGHLIGHT_DISPLAY_MS)
     }
 
     private fun applySeekBarSegments(

@@ -8,6 +8,7 @@ import org.schabi.newpipe.euphrates.sponsorblock.SkipDecision
 import org.schabi.newpipe.euphrates.sponsorblock.SponsorBlockAction
 import org.schabi.newpipe.euphrates.sponsorblock.SponsorBlockCategory
 import org.schabi.newpipe.euphrates.sponsorblock.SponsorBlockClient
+import org.schabi.newpipe.euphrates.sponsorblock.SponsorBlockController
 import org.schabi.newpipe.euphrates.sponsorblock.SponsorBlockSegment
 
 class SponsorBlockTest {
@@ -73,5 +74,44 @@ class SponsorBlockTest {
 
         val d2 = ctrl.evaluate(42_000L)
         assertTrue(d2 is SkipDecision.ShowManualSkip)
+    }
+
+    @Test
+    fun highlightDisappearsWhenPressedOrIgnoredAfterTimeout() {
+        val ctrl = SponsorBlockController { SponsorBlockAction.HIGHLIGHT_ONLY }
+        ctrl.setSegments(
+            listOf(
+                SponsorBlockSegment("hl-1", SponsorBlockCategory.POI_HIGHLIGHT, 45_000L, 45_000L, "poi")
+            )
+        )
+
+        val first = ctrl.evaluate(1_000L, nowMs = 1_000L)
+        assertTrue(first is SkipDecision.ShowHighlight)
+        assertTrue(ctrl.evaluate(2_000L, nowMs = 5_000L) is SkipDecision.ShowHighlight)
+
+        // Ignored past HIGHLIGHT_DISPLAY_MS (8_000ms) -> auto-dismissed
+        assertEquals(SkipDecision.None, ctrl.evaluate(3_000L, nowMs = 9_500L))
+        assertEquals(SkipDecision.None, ctrl.evaluate(4_000L, nowMs = 11_000L))
+
+        // Reset and simulate pressing Jump to Highlight immediately
+        val ctrl2 = SponsorBlockController { SponsorBlockAction.HIGHLIGHT_ONLY }
+        ctrl2.setSegments(
+            listOf(
+                SponsorBlockSegment("hl-2", SponsorBlockCategory.POI_HIGHLIGHT, 60_000L, 60_000L, "poi")
+            )
+        )
+        assertTrue(ctrl2.evaluate(1_000L, nowMs = 1_000L) is SkipDecision.ShowHighlight)
+        ctrl2.dismissHighlight()
+        assertEquals(SkipDecision.None, ctrl2.evaluate(2_000L, nowMs = 2_000L))
+
+        // Reset and simulate seeking past the highlight start timestamp
+        val ctrl3 = SponsorBlockController { SponsorBlockAction.HIGHLIGHT_ONLY }
+        ctrl3.setSegments(
+            listOf(
+                SponsorBlockSegment("hl-3", SponsorBlockCategory.POI_HIGHLIGHT, 20_000L, 20_000L, "poi")
+            )
+        )
+        assertEquals(SkipDecision.None, ctrl3.evaluate(25_000L, nowMs = 1_000L))
+        assertEquals(SkipDecision.None, ctrl3.evaluate(5_000L, nowMs = 2_000L))
     }
 }
