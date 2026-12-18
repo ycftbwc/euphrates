@@ -76,20 +76,20 @@ object YouTubeLiveChatPoller {
 
     fun parseLiveChatResponse(json: String): LiveChatBatch = runCatching {
         val root = JsonParser.`object`().from(json)
-        val contContents = root.getObject("continuationContents")
-        val liveChatCont = contContents?.getObject("liveChatContinuation")
+        val contContents = root.getObject("continuationContents", null)
+        val liveChatCont = contContents?.getObject("liveChatContinuation", null)
             ?: return LiveChatBatch(emptyList(), null, 5_000L)
 
         var nextCont: String? = null
         var timeoutMs = 4_000L
-        val contArr = liveChatCont.getArray("continuations")
+        val contArr = liveChatCont.getArray("continuations", null)
         if (contArr != null) {
             for (i in 0 until contArr.size) {
-                val c = contArr.getObject(i) ?: continue
-                val target = c.getObject("invalidationContinuationData")
-                    ?: c.getObject("timedContinuationData")
-                    ?: c.getObject("liveChatReplayContinuationData")
-                    ?: c.getObject("playerSeekContinuationData")
+                val c = contArr.getObject(i, null) ?: continue
+                val target = c.getObject("invalidationContinuationData", null)
+                    ?: c.getObject("timedContinuationData", null)
+                    ?: c.getObject("liveChatReplayContinuationData", null)
+                    ?: c.getObject("playerSeekContinuationData", null)
                 if (target != null) {
                     nextCont = target.getString("continuation", "").takeIf { it.isNotBlank() }
                     timeoutMs = target.getLong("timeoutMs", 4_000L).coerceIn(1_500L, 15_000L)
@@ -99,7 +99,7 @@ object YouTubeLiveChatPoller {
         }
 
         val messages = ArrayList<DanmakuMessage>()
-        val actions = liveChatCont.getArray("actions")
+        val actions = liveChatCont.getArray("actions", null)
         if (actions != null) {
             collectActions(actions, messages)
         }
@@ -108,13 +108,13 @@ object YouTubeLiveChatPoller {
 
     private fun collectActions(actions: JsonArray, out: MutableList<DanmakuMessage>) {
         for (i in 0 until actions.size) {
-            val action = actions.getObject(i) ?: continue
-            val replayAction = action.getObject("replayChatItemAction")
+            val action = actions.getObject(i, null) ?: continue
+            val replayAction = action.getObject("replayChatItemAction", null)
             if (replayAction != null) {
                 val offsetMs = replayAction.getString("videoOffsetTimeMsec", "0").toLongOrNull() ?: 0L
-                val subActions = replayAction.getArray("actions") ?: continue
+                val subActions = replayAction.getArray("actions", null) ?: continue
                 for (j in 0 until subActions.size) {
-                    extractChatItem(subActions.getObject(j), offsetMs)?.let(out::add)
+                    extractChatItem(subActions.getObject(j, null), offsetMs)?.let(out::add)
                 }
             } else {
                 extractChatItem(action, 0L)?.let(out::add)
@@ -123,16 +123,17 @@ object YouTubeLiveChatPoller {
     }
 
     private fun extractChatItem(action: JsonObject?, offsetMs: Long): DanmakuMessage? {
-        val addItem = action?.getObject("addChatItemAction")?.getObject("item") ?: return null
-        val renderer = addItem.getObject("liveChatTextMessageRenderer")
-            ?: addItem.getObject("liveChatPaidMessageRenderer")
+        val addItem = action?.getObject("addChatItemAction", null)?.getObject("item", null)
+            ?: return null
+        val renderer = addItem.getObject("liveChatTextMessageRenderer", null)
+            ?: addItem.getObject("liveChatPaidMessageRenderer", null)
             ?: return null
         val id = renderer.getString("id", "").ifBlank { "${offsetMs}_${renderer.hashCode()}" }
-        val author = renderer.getObject("authorName")?.getString("simpleText", "").orEmpty()
-        val runs = renderer.getObject("message")?.getArray("runs") ?: return null
+        val author = renderer.getObject("authorName", null)?.getString("simpleText", "").orEmpty()
+        val runs = renderer.getObject("message", null)?.getArray("runs", null) ?: return null
         val sb = StringBuilder()
         for (k in 0 until runs.size) {
-            val r = runs.getObject(k) ?: continue
+            val r = runs.getObject(k, null) ?: continue
             val txt = r.getString("text", "")
             if (txt.isNotEmpty()) sb.append(txt)
         }
