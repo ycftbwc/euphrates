@@ -53,7 +53,7 @@ object SearchFilterPresetStore {
         val arr = JsonParser.array().from(json)
         val out = ArrayList<SearchFilterPreset>(arr.size)
         for (i in 0 until arr.size) {
-            val o = arr.getObject(i) ?: continue
+            val o = arr.getObject(i, null) ?: continue
             val name = o.getString("name", "").trim()
             if (name.isEmpty()) continue
             val cfg = SearchFilterConfig(

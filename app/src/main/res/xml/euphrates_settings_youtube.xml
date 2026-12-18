@@ -8,6 +8,7 @@
         android:title="@string/euphrates_ryd_enabled_title"
         android:summary="@string/euphrates_ryd_enabled_summary"
         android:defaultValue="true"
+        app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
     <SwitchPreferenceCompat
@@ -15,6 +16,7 @@
         android:title="@string/euphrates_ryd_percent_title"
         android:summary="@string/euphrates_ryd_percent_summary"
         android:defaultValue="false"
+        app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
     <SwitchPreferenceCompat
@@ -22,6 +24,7 @@
         android:title="@string/euphrates_dearrow_enabled_title"
         android:summary="@string/euphrates_dearrow_enabled_summary"
         android:defaultValue="false"
+        app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
     <SwitchPreferenceCompat
@@ -29,23 +32,27 @@
         android:title="@string/euphrates_original_titles_title"
         android:summary="@string/euphrates_original_titles_summary"
         android:defaultValue="false"
+        app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
     <Preference
         android:key="euphrates_pref_yt_login"
         android:title="@string/euphrates_yt_login_title"
         android:summary="@string/euphrates_yt_login_summary"
+        app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
     <Preference
         android:key="euphrates_pref_yt_import_cookies"
         android:title="@string/euphrates_yt_import_cookies_title"
         android:summary="@string/euphrates_yt_import_cookies_summary"
+        app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
     <Preference
         android:key="euphrates_pref_yt_clear_cookies"
         android:title="@string/euphrates_yt_clear_cookies_title"
+        app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
 </PreferenceScreen>

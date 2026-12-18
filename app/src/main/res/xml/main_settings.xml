@@ -4,14 +4,6 @@
     android:key="general_preferences"
     android:title="@string/settings">
 
-    <!-- [Euphrates] -->
-    <PreferenceScreen
-        android:fragment="org.schabi.newpipe.euphrates.settings.EuphratesSettingsFragment"
-        android:icon="@drawable/ic_settings"
-        android:summary="@string/euphrates_settings_summary"
-        android:title="@string/euphrates_settings_title"
-        app:iconSpaceReserved="false" />
-
     <PreferenceScreen
         android:fragment="org.schabi.newpipe.settings.VideoAudioSettingsFragment"
         android:icon="@drawable/ic_headset"
@@ -59,6 +51,18 @@
         android:fragment="org.schabi.newpipe.settings.BackupRestoreSettingsFragment"
         android:icon="@drawable/ic_settings_backup_restore"
         android:title="@string/settings_category_backup_restore_title"
+        app:iconSpaceReserved="false" />
+
+    <PreferenceScreen
+        android:fragment="org.schabi.newpipe.euphrates.settings.EuphratesSponsorBlockSettingsFragment"
+        android:icon="@drawable/ic_sponsor_block"
+        android:title="@string/euphrates_cat_sponsorblock"
+        app:iconSpaceReserved="false" />
+
+    <PreferenceScreen
+        android:fragment="org.schabi.newpipe.euphrates.settings.EuphratesNetworkSettingsFragment"
+        android:icon="@drawable/ic_public"
+        android:title="@string/euphrates_network_title"
         app:iconSpaceReserved="false" />
 
     <PreferenceScreen

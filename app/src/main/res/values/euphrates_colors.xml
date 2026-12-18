@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="light_bitchute_primary_color">#EF4136</color>
+    <color name="dark_bitchute_primary_color">#C62828</color>
+    <color name="light_rumble_primary_color">#85C742</color>
+    <color name="dark_rumble_primary_color">#558B2F</color>
+</resources>

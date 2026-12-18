@@ -5,8 +5,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.schabi.newpipe.euphrates.platforms.BitChuteRumbleClient
+import org.schabi.newpipe.euphrates.platforms.EuphratesServices
 import org.schabi.newpipe.euphrates.platforms.ExternalPlatform
 import org.schabi.newpipe.euphrates.platforms.YtDlpUrlHelper
+import org.schabi.newpipe.extractor.StreamingService
 
 class BitChuteRumbleParserTest {
     @Test
@@ -58,5 +60,43 @@ class BitChuteRumbleParserTest {
         assertTrue(YtDlpUrlHelper.isSupportedExternalUrl("https://www.bilibili.com/video/BV1xx411c7mD"))
         assertFalse(YtDlpUrlHelper.isNativeNewPipeUrl("https://rumble.com/v123.html"))
         assertTrue(YtDlpUrlHelper.isNativeNewPipeUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ"))
+    }
+
+    @Test
+    fun parsesDurationsAndRegistersCustomServicesWithoutMisroutingListUrls() {
+        assertEquals(754L, BitChuteRumbleClient.parseDurationSeconds("12:34"))
+        assertEquals(3723L, BitChuteRumbleClient.parseDurationSeconds("1:02:03"))
+        assertEquals(45L, BitChuteRumbleClient.parseDurationSeconds("45s"))
+        assertEquals(-1L, BitChuteRumbleClient.parseDurationSeconds(""))
+
+        val allIds = EuphratesServices.getAllServices().map { it.serviceId }
+        assertTrue(allIds.contains(EuphratesServices.BITCHUTE_ID))
+        assertTrue(allIds.contains(EuphratesServices.RUMBLE_ID))
+
+        val bcService = EuphratesServices.getServiceByUrl("https://www.bitchute.com/video/abcXYZ123/")
+        assertEquals(EuphratesServices.BITCHUTE_ID, bcService.serviceId)
+        val rumbleService = EuphratesServices.getServiceByUrl("https://rumble.com/v4abc-sample.html")
+        assertEquals(EuphratesServices.RUMBLE_ID, rumbleService.serviceId)
+
+        assertFalse(
+            EuphratesServices.BitChute.getStreamLHFactory()
+                .acceptUrl("https://www.bitchute.com/trending")
+        )
+        assertFalse(
+            EuphratesServices.Rumble.getStreamLHFactory()
+                .acceptUrl("https://rumble.com/trending")
+        )
+        assertFalse(
+            EuphratesServices.Rumble.getStreamLHFactory()
+                .acceptUrl("https://rumble.com/search/video?q=linux")
+        )
+        assertFalse(
+            EuphratesServices.Rumble.getStreamLHFactory()
+                .acceptUrl("https://rumble.com/videos?sort=views&date=today")
+        )
+        assertEquals(
+            StreamingService.LinkType.NONE,
+            EuphratesServices.Rumble.getLinkTypeByUrl("https://rumble.com/trending")
+        )
     }
 }

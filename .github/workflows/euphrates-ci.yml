@@ -75,24 +75,35 @@ jobs:
           if [ "${{ inputs.all_abis }}" = "true" ]; then
             ABI_FLAG="-PeuphratesAllAbis=true"
           fi
-          ./gradlew :app:checkDependenciesOrder :app:runCheckstyle :app:runKtlint :app:testDebugUnitTest :app:assembleRelease "$ABI_FLAG" --parallel --build-cache --stacktrace -DskipFormatKtlint
+          VERSION_CODE=$((1017 + GITHUB_RUN_NUMBER))
+          ./gradlew :app:checkDependenciesOrder :app:runCheckstyle :app:runKtlint :app:testDebugUnitTest :app:assembleRelease "$ABI_FLAG" "-DversionCodeOverride=$VERSION_CODE" --parallel --build-cache --stacktrace -DskipFormatKtlint
 
-      - name: Sign Release APKs with ephemeral keystore
+      - name: Sign Release APKs with persistent keystore
+        env:
+          EUPHRATES_KEYSTORE_B64: ${{ secrets.EUPHRATES_KEYSTORE_B64 }}
+          EUPHRATES_KEYSTORE_PASSWORD: ${{ secrets.EUPHRATES_KEYSTORE_PASSWORD }}
+          EUPHRATES_KEY_ALIAS: ${{ secrets.EUPHRATES_KEY_ALIAS }}
+          EUPHRATES_KEY_PASSWORD: ${{ secrets.EUPHRATES_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           BUILD_TOOLS_DIR="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           echo "Using build-tools: $BUILD_TOOLS_DIR"
-          KEYSTORE="/tmp/euphrates-ephemeral.jks"
-          rm -f "$KEYSTORE"
-          keytool -genkeypair -v \
-            -keystore "$KEYSTORE" \
-            -storepass euphrates_ci_pass \
-            -keypass euphrates_ci_pass \
-            -alias euphrates \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 3650 \
-            -dname "CN=Euphrates, OU=CI, O=Euphrates, L=Unknown, ST=Unknown, C=UN"
+          KEYSTORE="app/euphrates-ci-dev.jks"
+          KS_PASS="euphrates_dev_ci"
+          KEY_ALIAS="euphrates"
+          KEY_PASS="euphrates_dev_ci"
+          CLEANUP_KS=""
+          if [ -n "${EUPHRATES_KEYSTORE_B64:-}" ]; then
+            KEYSTORE="/tmp/euphrates-release.jks"
+            printf '%s' "$EUPHRATES_KEYSTORE_B64" | base64 -d > "$KEYSTORE"
+            KS_PASS="${EUPHRATES_KEYSTORE_PASSWORD}"
+            KEY_ALIAS="${EUPHRATES_KEY_ALIAS}"
+            KEY_PASS="${EUPHRATES_KEY_PASSWORD}"
+            CLEANUP_KS="$KEYSTORE"
+            echo "Signing with configured release keystore secret"
+          else
+            echo "Signing with persistent dev CI keystore (app/euphrates-ci-dev.jks)"
+          fi
 
           OUT_DIR="build-signed-apks"
           mkdir -p "$OUT_DIR"
@@ -104,14 +115,16 @@ jobs:
             "$BUILD_TOOLS_DIR/zipalign" -f -p 4 "$apk" "$aligned"
             "$BUILD_TOOLS_DIR/apksigner" sign \
               --ks "$KEYSTORE" \
-              --ks-pass pass:euphrates_ci_pass \
-              --ks-key-alias euphrates \
-              --key-pass pass:euphrates_ci_pass \
+              --ks-pass "pass:$KS_PASS" \
+              --ks-key-alias "$KEY_ALIAS" \
+              --key-pass "pass:$KEY_PASS" \
               --out "$signed" \
               "$aligned"
             "$BUILD_TOOLS_DIR/apksigner" verify --verbose "$signed"
           done
-          rm -f "$KEYSTORE"
+          if [ -n "$CLEANUP_KS" ]; then
+            rm -f "$CLEANUP_KS"
+          fi
           ls -lh "$OUT_DIR"
 
       - name: Upload Signed Release APKs

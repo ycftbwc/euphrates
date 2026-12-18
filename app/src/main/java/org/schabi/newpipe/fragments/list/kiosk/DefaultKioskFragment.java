@@ -4,7 +4,7 @@ import android.os.Bundle;
 
 import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.UserAction;
-import org.schabi.newpipe.extractor.NewPipe;
+import org.schabi.newpipe.euphrates.platforms.EuphratesServices;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
 import org.schabi.newpipe.extractor.kiosk.KioskList;
 import org.schabi.newpipe.util.KioskTranslator;
@@ -38,7 +38,7 @@ public class DefaultKioskFragment extends KioskFragment {
         try {
             serviceId = ServiceHelper.getSelectedServiceId(requireContext());
 
-            final KioskList kioskList = NewPipe.getService(serviceId).getKioskList();
+            final KioskList kioskList = EuphratesServices.getService(serviceId).getKioskList();
             kioskId = kioskList.getDefaultKioskId();
             url = kioskList.getListLinkHandlerFactoryByType(kioskId).fromId(kioskId).getUrl();
 

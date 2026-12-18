@@ -66,8 +66,8 @@ import org.schabi.newpipe.databinding.DrawerLayoutBinding;
 import org.schabi.newpipe.databinding.InstanceSpinnerLayoutBinding;
 import org.schabi.newpipe.databinding.ToolbarLayoutBinding;
 import org.schabi.newpipe.error.ErrorUtil;
-import org.schabi.newpipe.euphrates.platforms.MorePlatformsFragment;
-import org.schabi.newpipe.extractor.NewPipe;
+import org.schabi.newpipe.euphrates.platforms.EuphratesServices;
+import org.schabi.newpipe.euphrates.ytdlp.YtDlpProgressUiHelper;
 import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.comments.CommentsInfoItem;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
@@ -126,7 +126,6 @@ public class MainActivity extends AppCompatActivity {
     private static final int ITEM_ID_BOOKMARKS = -3;
     private static final int ITEM_ID_DOWNLOADS = -4;
     private static final int ITEM_ID_HISTORY = -5;
-    private static final int ITEM_ID_MORE_PLATFORMS = -6;
     private static final int ITEM_ID_SETTINGS = 0;
     private static final int ITEM_ID_DONATION = 1;
     private static final int ITEM_ID_ABOUT = 2;
@@ -293,15 +292,10 @@ public class MainActivity extends AppCompatActivity {
         drawerLayoutBinding.navigation.getMenu()
                 .add(R.id.menu_tabs_group, ITEM_ID_HISTORY, ORDER, R.string.action_history)
                 .setIcon(R.drawable.ic_history);
-        // [Euphrates] BitChute, Rumble & external yt-dlp platforms
-        drawerLayoutBinding.navigation.getMenu()
-                .add(R.id.menu_tabs_group, ITEM_ID_MORE_PLATFORMS, ORDER,
-                        R.string.euphrates_more_platforms)
-                .setIcon(R.drawable.ic_language);
 
         //Kiosks
         final int currentServiceId = ServiceHelper.getSelectedServiceId(this);
-        final StreamingService service = NewPipe.getService(currentServiceId);
+        final StreamingService service = EuphratesServices.getService(currentServiceId);
 
         int kioskMenuItemId = 0;
 
@@ -349,13 +343,17 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void changeService(final MenuItem item) {
-        drawerLayoutBinding.navigation.getMenu()
-                .getItem(ServiceHelper.getSelectedServiceId(this))
-                .setChecked(false);
+        final MenuItem prev = drawerLayoutBinding.navigation.getMenu()
+                .findItem(ServiceHelper.getSelectedServiceId(this));
+        if (prev != null) {
+            prev.setChecked(false);
+        }
         ServiceHelper.setSelectedServiceId(this, item.getItemId());
-        drawerLayoutBinding.navigation.getMenu()
-                .getItem(ServiceHelper.getSelectedServiceId(this))
-                .setChecked(true);
+        final MenuItem next = drawerLayoutBinding.navigation.getMenu()
+                .findItem(ServiceHelper.getSelectedServiceId(this));
+        if (next != null) {
+            next.setChecked(true);
+        }
     }
 
     private void tabSelected(final MenuItem item) {
@@ -374,12 +372,6 @@ public class MainActivity extends AppCompatActivity {
                 break;
             case ITEM_ID_HISTORY:
                 NavigationHelper.openStatisticFragment(getSupportFragmentManager());
-                break;
-            case ITEM_ID_MORE_PLATFORMS:
-                getSupportFragmentManager().beginTransaction()
-                        .replace(R.id.fragment_holder, new MorePlatformsFragment())
-                        .addToBackStack(null)
-                        .commit();
                 break;
         }
     }
@@ -453,7 +445,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showServices() {
-        for (final StreamingService s : NewPipe.getServices()) {
+        for (final StreamingService s : EuphratesServices.getAllServices()) {
             final String title = s.getServiceInfo().getName();
 
             final MenuItem menuItem = drawerLayoutBinding.navigation.getMenu()
@@ -465,9 +457,11 @@ public class MainActivity extends AppCompatActivity {
                 enhancePeertubeMenu(menuItem);
             }
         }
-        drawerLayoutBinding.navigation.getMenu()
-                .getItem(ServiceHelper.getSelectedServiceId(this))
-                .setChecked(true);
+        final MenuItem selected = drawerLayoutBinding.navigation.getMenu()
+                .findItem(ServiceHelper.getSelectedServiceId(this));
+        if (selected != null) {
+            selected.setChecked(true);
+        }
     }
 
     private void enhancePeertubeMenu(final MenuItem menuItem) {
@@ -516,6 +510,12 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onPause() {
+        YtDlpProgressUiHelper.detach(this);
+        super.onPause();
+    }
+
+    @Override
     protected void onDestroy() {
         super.onDestroy();
         if (!isChangingConfigurations()) {
@@ -537,7 +537,7 @@ public class MainActivity extends AppCompatActivity {
         mainBinding.getRoot().closeDrawer(GravityCompat.START, false);
         try {
             final int selectedServiceId = ServiceHelper.getSelectedServiceId(this);
-            final String selectedServiceName = NewPipe.getService(selectedServiceId)
+            final String selectedServiceName = EuphratesServices.getService(selectedServiceId)
                     .getServiceInfo().getName();
             drawerHeaderBinding.drawerHeaderServiceView.setText(selectedServiceName);
             drawerHeaderBinding.drawerHeaderServiceIcon.setImageResource(ServiceHelper
@@ -571,6 +571,7 @@ public class MainActivity extends AppCompatActivity {
                 getString(R.string.enable_watch_history_key), true);
         drawerLayoutBinding.navigation.getMenu().findItem(ITEM_ID_HISTORY)
                 .setVisible(isHistoryEnabled);
+        YtDlpProgressUiHelper.attach(this, mainBinding.getRoot());
     }
 
     @Override

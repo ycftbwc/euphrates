@@ -168,4 +168,33 @@
             app:singleLineTitle="false" />
 
     </PreferenceCategory>
+
+    <PreferenceCategory
+        android:layout="@layout/settings_category_header_layout"
+        android:title="@string/euphrates_cat_sources_and_filtering"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false">
+
+        <PreferenceScreen
+            android:fragment="org.schabi.newpipe.euphrates.settings.EuphratesYouTubeSettingsFragment"
+            android:summary="@string/euphrates_cat_youtube_summary"
+            android:title="@string/euphrates_cat_youtube"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
+        <PreferenceScreen
+            android:fragment="org.schabi.newpipe.euphrates.settings.EuphratesFilterSettingsFragment"
+            android:summary="@string/euphrates_cat_filters_summary"
+            android:title="@string/euphrates_cat_filters"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
+        <PreferenceScreen
+            android:fragment="org.schabi.newpipe.euphrates.settings.EuphratesExtractorSettingsFragment"
+            android:summary="@string/euphrates_cat_extractor_summary"
+            android:title="@string/euphrates_cat_extractor"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
+    </PreferenceCategory>
 </PreferenceScreen>

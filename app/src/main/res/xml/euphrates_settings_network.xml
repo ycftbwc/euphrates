@@ -8,6 +8,7 @@
         android:title="@string/euphrates_conscrypt_title"
         android:summary="@string/euphrates_conscrypt_summary"
         android:defaultValue="false"
+        app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
     <ListPreference
@@ -17,12 +18,14 @@
         android:entryValues="@array/euphrates_doh_values"
         android:defaultValue="OFF"
         app:useSimpleSummaryProvider="true"
+        app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
     <EditTextPreference
         android:key="euphrates_doh_custom_url"
         android:title="@string/euphrates_doh_custom_url_title"
         app:useSimpleSummaryProvider="true"
+        app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
     <ListPreference
@@ -32,12 +35,14 @@
         android:entryValues="@array/euphrates_proxy_type_values"
         android:defaultValue="NONE"
         app:useSimpleSummaryProvider="true"
+        app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
     <EditTextPreference
         android:key="euphrates_proxy_host"
         android:title="@string/euphrates_proxy_host_title"
         app:useSimpleSummaryProvider="true"
+        app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
     <EditTextPreference
@@ -45,6 +50,7 @@
         android:title="@string/euphrates_proxy_port_title"
         android:defaultValue="1080"
         app:useSimpleSummaryProvider="true"
+        app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
     <SwitchPreferenceCompat
@@ -52,6 +58,7 @@
         android:title="@string/euphrates_censor_bypass_title"
         android:summary="@string/euphrates_censor_bypass_summary"
         android:defaultValue="false"
+        app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
 </PreferenceScreen>

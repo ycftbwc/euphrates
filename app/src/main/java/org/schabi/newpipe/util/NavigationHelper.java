@@ -35,7 +35,7 @@ import org.schabi.newpipe.RouterActivity;
 import org.schabi.newpipe.database.feed.model.FeedGroupEntity;
 import org.schabi.newpipe.download.DownloadActivity;
 import org.schabi.newpipe.error.ErrorUtil;
-import org.schabi.newpipe.extractor.NewPipe;
+import org.schabi.newpipe.euphrates.platforms.EuphratesServices;
 import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.comments.CommentsInfoItem;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
@@ -729,7 +729,7 @@ public final class NavigationHelper {
 
     public static Intent getIntentByLink(final Context context, final String url)
             throws ExtractionException {
-        return getIntentByLink(context, NewPipe.getServiceByUrl(url), url);
+        return getIntentByLink(context, EuphratesServices.getServiceByUrl(url), url);
     }
 
     public static Intent getIntentByLink(final Context context,

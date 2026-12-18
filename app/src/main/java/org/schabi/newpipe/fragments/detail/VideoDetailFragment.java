@@ -72,10 +72,10 @@ import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.error.ReCaptchaActivity;
 import org.schabi.newpipe.error.UserAction;
+import org.schabi.newpipe.euphrates.platforms.EuphratesServices;
 import org.schabi.newpipe.euphrates.playback.MusicPlayerModeHelper;
 import org.schabi.newpipe.euphrates.ui.EuphratesPlayerUiHelper;
 import org.schabi.newpipe.extractor.Image;
-import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.comments.CommentsInfoItem;
 import org.schabi.newpipe.extractor.exceptions.ContentNotSupportedException;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
@@ -978,7 +978,7 @@ public final class VideoDetailFragment
 
     private boolean shouldShowComments() {
         try {
-            return showComments && NewPipe.getService(serviceId)
+            return showComments && EuphratesServices.getService(serviceId)
                     .getServiceInfo()
                     .getMediaCapabilities()
                     .contains(COMMENTS);
@@ -1540,10 +1540,6 @@ public final class VideoDetailFragment
 
         animate(binding.detailThumbnailPlayButton, true, 200);
         binding.detailVideoTitleView.setText(title);
-        // [Euphrates] Populate Return YouTube Dislike, original title & auto Music Mode
-        EuphratesPlayerUiHelper.populateDetailDislikesAndActions(this, info,
-                binding.detailThumbsDownCountView, binding.detailThumbsDownImgView,
-                binding.detailThumbsDisabledView, binding.detailVideoTitleView, disposables);
         if (MusicPlayerModeHelper.shouldAutoStartMusicMode(activity, info)) {
             MusicPlayerModeHelper.openInMusicMode(activity, info);
         }
@@ -1601,6 +1597,11 @@ public final class VideoDetailFragment
             }
             binding.detailThumbsDisabledView.setVisibility(View.GONE);
         }
+
+        // [Euphrates] Populate RYD dislikes & original title AFTER upstream sets visibility
+        EuphratesPlayerUiHelper.populateDetailDislikesAndActions(this, info,
+                binding.detailThumbsDownCountView, binding.detailThumbsDownImgView,
+                binding.detailThumbsDisabledView, binding.detailVideoTitleView, disposables);
 
         if (info.getDuration() > 0) {
             binding.detailDurationView.setText(Localization.getDurationString(info.getDuration()));

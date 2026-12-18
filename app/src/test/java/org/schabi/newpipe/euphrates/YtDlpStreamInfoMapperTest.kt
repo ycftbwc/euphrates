@@ -11,6 +11,7 @@ import org.junit.Test
 import org.schabi.newpipe.euphrates.ytdlp.YtDlpEngine
 import org.schabi.newpipe.euphrates.ytdlp.YtDlpFormatData
 import org.schabi.newpipe.euphrates.ytdlp.YtDlpMediaData
+import org.schabi.newpipe.euphrates.ytdlp.YtDlpPhase
 import org.schabi.newpipe.euphrates.ytdlp.YtDlpStreamInfoMapper
 import org.schabi.newpipe.extractor.MediaFormat
 import org.schabi.newpipe.extractor.stream.StreamType
@@ -95,5 +96,47 @@ class YtDlpStreamInfoMapperTest {
         assertEquals("socks5://10.0.0.2:1080", YtDlpEngine.buildProxyUrl("SOCKS", "10.0.0.2", 1080))
         assertNull(YtDlpEngine.buildProxyUrl("NONE", "127.0.0.1", 1080))
         assertNull(YtDlpEngine.buildProxyUrl("HTTP", "", 8080))
+    }
+
+    @Test
+    fun formatsProgressDetailWithPercentageAndRemainingMb() {
+        val mb = 1024L * 1024L
+        val python = YtDlpEngine.formatProgressDetail(
+            YtDlpPhase.UNPACKING_PYTHON,
+            40,
+            20L * mb,
+            50L * mb
+        )
+        assertTrue(python.contains("40%"))
+        assertTrue(python.contains("30.0 MB left"))
+
+        val ffmpeg = YtDlpEngine.formatProgressDetail(
+            YtDlpPhase.UNPACKING_FFMPEG,
+            50,
+            10L * mb,
+            20L * mb
+        )
+        assertTrue(ffmpeg.contains("50%"))
+        assertTrue(ffmpeg.contains("10.0 MB left"))
+
+        val dl = YtDlpEngine.formatProgressDetail(
+            YtDlpPhase.DOWNLOADING_UPDATE,
+            75,
+            3L * mb,
+            4L * mb,
+            version = "2026.12.12"
+        )
+        assertTrue(dl.contains("2026.12.12"))
+        assertTrue(dl.contains("75%"))
+        assertTrue(dl.contains("1.0 MB left"))
+
+        val ready = YtDlpEngine.formatProgressDetail(
+            YtDlpPhase.READY,
+            100,
+            1L,
+            1L,
+            version = "2026.12.12"
+        )
+        assertEquals("Ready · yt-dlp 2026.12.12", ready)
     }
 }

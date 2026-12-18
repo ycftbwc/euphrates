@@ -8,6 +8,7 @@
         android:title="@string/euphrates_hide_shorts_title"
         android:summary="@string/euphrates_hide_shorts_summary"
         android:defaultValue="false"
+        app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
     <SwitchPreferenceCompat
@@ -15,24 +16,28 @@
         android:title="@string/euphrates_hide_paid_title"
         android:summary="@string/euphrates_hide_paid_summary"
         android:defaultValue="false"
+        app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
     <EditTextPreference
         android:key="euphrates_blocked_keywords"
         android:title="@string/euphrates_blocked_keywords_title"
         android:summary="@string/euphrates_blocked_keywords_summary"
+        app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
     <EditTextPreference
         android:key="euphrates_blocked_channels"
         android:title="@string/euphrates_blocked_channels_title"
         android:summary="@string/euphrates_blocked_channels_summary"
+        app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
     <EditTextPreference
         android:key="euphrates_comment_keywords"
         android:title="@string/euphrates_comment_keywords_title"
         android:summary="@string/euphrates_blocked_keywords_summary"
+        app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
     <EditTextPreference
@@ -40,6 +45,7 @@
         android:title="@string/euphrates_comment_min_likes_title"
         android:defaultValue="0"
         app:useSimpleSummaryProvider="true"
+        app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
 </PreferenceScreen>

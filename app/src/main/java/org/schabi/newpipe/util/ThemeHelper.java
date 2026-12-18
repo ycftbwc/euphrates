@@ -38,7 +38,7 @@ import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceManager;
 
 import org.schabi.newpipe.R;
-import org.schabi.newpipe.extractor.NewPipe;
+import org.schabi.newpipe.euphrates.platforms.EuphratesServices;
 import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
 import org.schabi.newpipe.info_list.ItemViewMode;
@@ -158,7 +158,7 @@ public final class ThemeHelper {
 
         final StreamingService service;
         try {
-            service = NewPipe.getService(serviceId);
+            service = EuphratesServices.getService(serviceId);
         } catch (final ExtractionException ignored) {
             return baseTheme;
         }
@@ -430,6 +430,12 @@ public final class ThemeHelper {
             case "LightTheme.Bandcamp" -> R.style.LightTheme_Bandcamp;
             case "DarkTheme.Bandcamp" -> R.style.DarkTheme_Bandcamp;
             case "BlackTheme.Bandcamp" -> R.style.BlackTheme_Bandcamp;
+            case "LightTheme.BitChute" -> R.style.LightTheme_BitChute;
+            case "DarkTheme.BitChute" -> R.style.DarkTheme_BitChute;
+            case "BlackTheme.BitChute" -> R.style.BlackTheme_BitChute;
+            case "LightTheme.Rumble" -> R.style.LightTheme_Rumble;
+            case "DarkTheme.Rumble" -> R.style.DarkTheme_Rumble;
+            case "BlackTheme.Rumble" -> R.style.BlackTheme_Rumble;
             default -> baseTheme;
         };
     }

@@ -1,40 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:title="@string/euphrates_cat_playback">
-
-    <ListPreference
-        android:key="euphrates_video_codec"
-        android:title="@string/euphrates_video_codec_title"
-        android:entries="@array/euphrates_video_codec_entries"
-        android:entryValues="@array/euphrates_video_codec_values"
-        android:defaultValue="AUTO"
-        app:useSimpleSummaryProvider="true"
-        app:iconSpaceReserved="false" />
-
-    <ListPreference
-        android:key="euphrates_audio_codec"
-        android:title="@string/euphrates_audio_codec_title"
-        android:entries="@array/euphrates_audio_codec_entries"
-        android:entryValues="@array/euphrates_audio_codec_values"
-        android:defaultValue="AUTO"
-        app:useSimpleSummaryProvider="true"
-        app:iconSpaceReserved="false" />
-
-    <ListPreference
-        android:key="euphrates_max_speed"
-        android:title="@string/euphrates_max_speed_title"
-        android:entries="@array/euphrates_max_speed_entries"
-        android:entryValues="@array/euphrates_max_speed_values"
-        android:defaultValue="3.0"
-        app:useSimpleSummaryProvider="true"
-        app:iconSpaceReserved="false" />
+    android:title="@string/euphrates_playback_controls_title">
 
     <SwitchPreferenceCompat
         android:key="euphrates_long_press_speed"
         android:title="@string/euphrates_long_press_speed_title"
         android:summary="@string/euphrates_long_press_speed_summary"
         android:defaultValue="true"
+        app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
     <ListPreference
@@ -44,6 +18,7 @@
         android:entryValues="@array/euphrates_long_press_speed_values"
         android:defaultValue="2.0"
         app:useSimpleSummaryProvider="true"
+        app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
     <SwitchPreferenceCompat
@@ -51,6 +26,7 @@
         android:title="@string/euphrates_swipe_seek_title"
         android:summary="@string/euphrates_swipe_seek_summary"
         android:defaultValue="true"
+        app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
     <SwitchPreferenceCompat
@@ -58,12 +34,14 @@
         android:title="@string/euphrates_pinch_zoom_title"
         android:summary="@string/euphrates_pinch_zoom_summary"
         android:defaultValue="true"
+        app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
     <SwitchPreferenceCompat
         android:key="euphrates_screen_lock"
         android:title="@string/euphrates_screen_lock_title"
         android:defaultValue="true"
+        app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
     <SwitchPreferenceCompat
@@ -71,6 +49,7 @@
         android:title="@string/euphrates_media_btn_seek_title"
         android:summary="@string/euphrates_media_btn_seek_summary"
         android:defaultValue="false"
+        app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
     <SwitchPreferenceCompat
@@ -78,36 +57,7 @@
         android:title="@string/euphrates_music_mode_auto_title"
         android:summary="@string/euphrates_music_mode_auto_summary"
         android:defaultValue="false"
-        app:iconSpaceReserved="false" />
-
-    <SwitchPreferenceCompat
-        android:key="euphrates_danmaku_enabled"
-        android:title="@string/euphrates_danmaku_enabled_title"
-        android:summary="@string/euphrates_danmaku_enabled_summary"
-        android:defaultValue="true"
-        app:iconSpaceReserved="false" />
-
-    <SeekBarPreference
-        android:key="euphrates_danmaku_opacity"
-        android:title="@string/euphrates_danmaku_opacity_title"
-        app:min="20"
-        android:max="100"
-        android:defaultValue="85"
-        app:showSeekBarValue="true"
-        app:iconSpaceReserved="false" />
-
-    <EditTextPreference
-        android:key="euphrates_danmaku_text_size"
-        android:title="@string/euphrates_danmaku_text_size_title"
-        android:defaultValue="16"
-        app:useSimpleSummaryProvider="true"
-        app:iconSpaceReserved="false" />
-
-    <EditTextPreference
-        android:key="euphrates_danmaku_max_lines"
-        android:title="@string/euphrates_danmaku_max_lines_title"
-        android:defaultValue="8"
-        app:useSimpleSummaryProvider="true"
+        app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
 </PreferenceScreen>

@@ -13,7 +13,7 @@ import androidx.preference.PreferenceManager
 import com.grack.nanojson.JsonParser
 import java.util.concurrent.TimeUnit
 import org.schabi.newpipe.R
-import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.euphrates.platforms.EuphratesServices
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.StreamingService
 import org.schabi.newpipe.extractor.services.peertube.PeertubeInstance
@@ -31,6 +31,8 @@ object ServiceHelper {
             2 -> R.drawable.ic_placeholder_media_ccc
             3 -> R.drawable.ic_placeholder_peertube
             4 -> R.drawable.ic_placeholder_bandcamp
+            5 -> R.drawable.ic_placeholder_bitchute
+            6 -> R.drawable.ic_placeholder_rumble
             else -> R.drawable.ic_circle
         }
     }
@@ -98,12 +100,12 @@ object ServiceHelper {
                 context.getString(R.string.default_service_value)
             )
 
-        return runCatching { NewPipe.getService(serviceName) }.getOrNull()
+        return runCatching { EuphratesServices.getService(serviceName) }.getOrNull()
     }
 
     @JvmStatic
     fun getNameOfServiceById(serviceId: Int): String {
-        return ServiceList.all().stream()
+        return EuphratesServices.getAllServices().stream()
             .filter { it.serviceId == serviceId }
             .findFirst()
             .map(StreamingService::getServiceInfo)
@@ -118,12 +120,13 @@ object ServiceHelper {
      */
     @JvmStatic
     fun getServiceById(serviceId: Int): StreamingService {
-        return ServiceList.all().firstNotNullOf { it.takeIf { it.serviceId == serviceId } }
+        return EuphratesServices.getAllServices()
+            .firstNotNullOf { it.takeIf { it.serviceId == serviceId } }
     }
 
     @JvmStatic
     fun setSelectedServiceId(context: Context, serviceId: Int) {
-        val serviceName = runCatching { NewPipe.getService(serviceId).serviceInfo.name }
+        val serviceName = runCatching { EuphratesServices.getService(serviceId).serviceInfo.name }
             .getOrDefault(DEFAULT_FALLBACK_SERVICE.serviceInfo.name)
 
         setSelectedServicePreferences(context, serviceName)
@@ -163,6 +166,6 @@ object ServiceHelper {
 
     @JvmStatic
     fun initServices(context: Context) {
-        ServiceList.all().forEach { initService(context, it.serviceId) }
+        EuphratesServices.getAllServices().forEach { initService(context, it.serviceId) }
     }
 }

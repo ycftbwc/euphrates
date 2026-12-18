@@ -1,23 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="euphrates_settings_title">Euphrates</string>
-    <string name="euphrates_settings_summary">SponsorBlock, Dislikes, yt-dlp fallback, filters, gestures, Danmaku, network &amp; backups</string>
-
-    <!-- Categories -->
+    <!-- Categories & Section Titles -->
     <string name="euphrates_cat_sponsorblock">SponsorBlock</string>
-    <string name="euphrates_cat_sponsorblock_summary">Skip sponsored segments on YouTube &amp; BiliBili</string>
+    <string name="euphrates_cat_sponsorblock_general">General</string>
+    <string name="euphrates_cat_sponsorblock_categories">Segment Categories</string>
     <string name="euphrates_cat_youtube">YouTube Enhancements</string>
     <string name="euphrates_cat_youtube_summary">Return YouTube Dislike, DeArrow, original titles &amp; login</string>
     <string name="euphrates_cat_extractor">Extractor &amp; yt-dlp</string>
-    <string name="euphrates_cat_extractor_summary">yt-dlp fallback mode, updates &amp; extra platforms</string>
+    <string name="euphrates_cat_extractor_summary">yt-dlp fallback mode, live runtime status &amp; updates</string>
     <string name="euphrates_cat_filters">Content &amp; Search Filtering</string>
     <string name="euphrates_cat_filters_summary">Hide Shorts, paid videos, keyword/regex &amp; channel blocks</string>
-    <string name="euphrates_cat_playback">Playback, Gestures &amp; Danmaku</string>
-    <string name="euphrates_cat_playback_summary">AV1/VP9 codecs, max speed, gestures, music mode &amp; live chat</string>
+    <string name="euphrates_cat_sources_and_filtering">Sources &amp; Filtering</string>
+    <string name="euphrates_cat_playback_controls">Gestures &amp; Advanced Controls</string>
+    <string name="euphrates_playback_controls_title">Gestures &amp; Playback Controls</string>
+    <string name="euphrates_playback_controls_summary">Long-press speed, swipe seek, pinch zoom, screen lock &amp; music mode</string>
+    <string name="euphrates_danmaku_settings_title">Live Chat &amp; Danmaku</string>
+    <string name="euphrates_danmaku_settings_summary">Scrolling live chat overlay, opacity, text size &amp; max lines</string>
+    <string name="euphrates_network_title">Network</string>
     <string name="euphrates_cat_network">Network &amp; Circumvention</string>
-    <string name="euphrates_cat_network_summary">Bundled Conscrypt TLS, DNS-over-HTTPS, proxy &amp; anti-censor headers</string>
     <string name="euphrates_cat_backups">Scheduled Backups</string>
-    <string name="euphrates_cat_backups_summary">Automatic periodic database &amp; settings backups</string>
 
     <!-- SponsorBlock -->
     <string name="euphrates_sb_enabled_title">Enable SponsorBlock</string>
@@ -62,6 +63,7 @@
     <string name="euphrates_yt_cookies_cleared">YouTube cookies cleared</string>
 
     <!-- Extractor / yt-dlp -->
+    <string name="euphrates_ytdlp_progress_title">yt-dlp Runtime Status</string>
     <string name="euphrates_ytdlp_mode_title">yt-dlp Fallback Mode</string>
     <string name="euphrates_ytdlp_channel_title">yt-dlp Update Channel</string>
     <string name="euphrates_ytdlp_update_title">Update yt-dlp Now</string>
@@ -138,12 +140,7 @@
     <string name="euphrates_backup_done">Backup saved: %s</string>
     <string name="euphrates_backup_failed">Backup failed: %s</string>
 
-    <!-- Platforms, Search Filters, Playlists -->
-    <string name="euphrates_more_platforms">More Platforms</string>
-    <string name="euphrates_platforms_search_hint">Search BitChute / Rumble or paste any URL…</string>
-    <string name="euphrates_platforms_open_url">Open URL</string>
-    <string name="euphrates_platforms_search_btn">Search</string>
-    <string name="euphrates_platforms_empty">Search BitChute or Rumble, or paste any yt-dlp URL (BiliBili, NicoNico, Twitch, Vimeo, etc.)</string>
+    <!-- Search Filters, Playlists & Downloads -->
     <string name="euphrates_adv_filters">Advanced Filters</string>
     <string name="euphrates_filter_presets">Filter Presets</string>
     <string name="euphrates_save_preset">Save Preset</string>

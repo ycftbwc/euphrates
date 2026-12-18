@@ -35,12 +35,12 @@ import androidx.preference.PreferenceManager;
 import org.schabi.newpipe.App;
 import org.schabi.newpipe.MainActivity;
 import org.schabi.newpipe.R;
+import org.schabi.newpipe.euphrates.platforms.EuphratesServices;
 import org.schabi.newpipe.euphrates.ytdlp.YtDlpFallbackExtractor;
 import org.schabi.newpipe.extractor.Info;
 import org.schabi.newpipe.extractor.InfoItem;
 import org.schabi.newpipe.extractor.ListExtractor.InfoItemsPage;
 import org.schabi.newpipe.extractor.MetaInfo;
-import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.Page;
 import org.schabi.newpipe.extractor.channel.ChannelInfo;
 import org.schabi.newpipe.extractor.channel.tabs.ChannelTabInfo;
@@ -81,8 +81,8 @@ public final class ExtractorHelper {
                                                final String sortFilter) {
         checkServiceId(serviceId);
         return Single.fromCallable(() ->
-                SearchInfo.getInfo(NewPipe.getService(serviceId),
-                        NewPipe.getService(serviceId)
+                SearchInfo.getInfo(EuphratesServices.getService(serviceId),
+                        EuphratesServices.getService(serviceId)
                                 .getSearchQHFactory()
                                 .fromQuery(searchString, contentFilter, sortFilter)));
     }
@@ -95,8 +95,8 @@ public final class ExtractorHelper {
             final Page page) {
         checkServiceId(serviceId);
         return Single.fromCallable(() ->
-                SearchInfo.getMoreItems(NewPipe.getService(serviceId),
-                        NewPipe.getService(serviceId)
+                SearchInfo.getMoreItems(EuphratesServices.getService(serviceId),
+                        EuphratesServices.getService(serviceId)
                                 .getSearchQHFactory()
                                 .fromQuery(searchString, contentFilter, sortFilter), page));
 
@@ -105,7 +105,7 @@ public final class ExtractorHelper {
     public static Single<List<String>> suggestionsFor(final int serviceId, final String query) {
         checkServiceId(serviceId);
         return Single.fromCallable(() -> {
-            final SuggestionExtractor extractor = NewPipe.getService(serviceId)
+            final SuggestionExtractor extractor = EuphratesServices.getService(serviceId)
                     .getSuggestionExtractor();
             return extractor != null
                     ? extractor.suggestionList(query)
@@ -118,7 +118,7 @@ public final class ExtractorHelper {
         checkServiceId(serviceId);
         // [Euphrates] Wrap with yt-dlp fallback / original title / DeArrow
         final Single<StreamInfo> upstream = Single.fromCallable(
-                () -> StreamInfo.getInfo(NewPipe.getService(serviceId), url));
+                () -> StreamInfo.getInfo(EuphratesServices.getService(serviceId), url));
         return checkCache(forceLoad, serviceId, url, InfoCache.Type.STREAM,
                 YtDlpFallbackExtractor.wrapGetStreamInfo(
                         App.getInstance(), serviceId, url, upstream));
@@ -129,7 +129,7 @@ public final class ExtractorHelper {
         checkServiceId(serviceId);
         return checkCache(forceLoad, serviceId, url, InfoCache.Type.CHANNEL,
                 Single.fromCallable(() ->
-                        ChannelInfo.getInfo(NewPipe.getService(serviceId), url)));
+                        ChannelInfo.getInfo(EuphratesServices.getService(serviceId), url)));
     }
 
     public static Single<ChannelTabInfo> getChannelTab(final int serviceId,
@@ -139,7 +139,8 @@ public final class ExtractorHelper {
         return checkCache(forceLoad, serviceId,
                 listLinkHandler.getUrl(), InfoCache.Type.CHANNEL_TAB,
                 Single.fromCallable(() ->
-                        ChannelTabInfo.getInfo(NewPipe.getService(serviceId), listLinkHandler)));
+                        ChannelTabInfo.getInfo(
+                                EuphratesServices.getService(serviceId), listLinkHandler)));
     }
 
     public static Single<InfoItemsPage<InfoItem>> getMoreChannelTabItems(
@@ -148,7 +149,7 @@ public final class ExtractorHelper {
             final Page nextPage) {
         checkServiceId(serviceId);
         return Single.fromCallable(() ->
-                ChannelTabInfo.getMoreItems(NewPipe.getService(serviceId),
+                ChannelTabInfo.getMoreItems(EuphratesServices.getService(serviceId),
                         listLinkHandler, nextPage));
     }
 
@@ -158,7 +159,7 @@ public final class ExtractorHelper {
         checkServiceId(serviceId);
         return checkCache(forceLoad, serviceId, url, InfoCache.Type.COMMENTS,
                 Single.fromCallable(() ->
-                        CommentsInfo.getInfo(NewPipe.getService(serviceId), url)));
+                        CommentsInfo.getInfo(EuphratesServices.getService(serviceId), url)));
     }
 
     public static Single<InfoItemsPage<CommentsInfoItem>> getMoreCommentItems(
@@ -167,7 +168,8 @@ public final class ExtractorHelper {
             final Page nextPage) {
         checkServiceId(serviceId);
         return Single.fromCallable(() ->
-                CommentsInfo.getMoreItems(NewPipe.getService(serviceId), info, nextPage));
+                CommentsInfo.getMoreItems(
+                        EuphratesServices.getService(serviceId), info, nextPage));
     }
 
     public static Single<InfoItemsPage<CommentsInfoItem>> getMoreCommentItems(
@@ -176,7 +178,7 @@ public final class ExtractorHelper {
             final Page nextPage) {
         checkServiceId(serviceId);
         return Single.fromCallable(() ->
-                CommentsInfo.getMoreItems(NewPipe.getService(serviceId), url, nextPage));
+                CommentsInfo.getMoreItems(EuphratesServices.getService(serviceId), url, nextPage));
     }
 
     public static Single<PlaylistInfo> getPlaylistInfo(final int serviceId,
@@ -185,7 +187,7 @@ public final class ExtractorHelper {
         checkServiceId(serviceId);
         return checkCache(forceLoad, serviceId, url, InfoCache.Type.PLAYLIST,
                 Single.fromCallable(() ->
-                        PlaylistInfo.getInfo(NewPipe.getService(serviceId), url)));
+                        PlaylistInfo.getInfo(EuphratesServices.getService(serviceId), url)));
     }
 
     public static Single<InfoItemsPage<StreamInfoItem>> getMorePlaylistItems(final int serviceId,
@@ -193,21 +195,22 @@ public final class ExtractorHelper {
                                                                              final Page nextPage) {
         checkServiceId(serviceId);
         return Single.fromCallable(() ->
-                PlaylistInfo.getMoreItems(NewPipe.getService(serviceId), url, nextPage));
+                PlaylistInfo.getMoreItems(EuphratesServices.getService(serviceId), url, nextPage));
     }
 
     public static Single<KioskInfo> getKioskInfo(final int serviceId,
                                                  final String url,
                                                  final boolean forceLoad) {
         return checkCache(forceLoad, serviceId, url, InfoCache.Type.KIOSK,
-                Single.fromCallable(() -> KioskInfo.getInfo(NewPipe.getService(serviceId), url)));
+                Single.fromCallable(() -> KioskInfo.getInfo(
+                        EuphratesServices.getService(serviceId), url)));
     }
 
     public static Single<InfoItemsPage<StreamInfoItem>> getMoreKioskItems(final int serviceId,
                                                                           final String url,
                                                                           final Page nextPage) {
         return Single.fromCallable(() ->
-                KioskInfo.getMoreItems(NewPipe.getService(serviceId), url, nextPage));
+                KioskInfo.getMoreItems(EuphratesServices.getService(serviceId), url, nextPage));
     }
 
     /*//////////////////////////////////////////////////////////////////////////

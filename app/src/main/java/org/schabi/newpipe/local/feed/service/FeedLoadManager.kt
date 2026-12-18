@@ -21,9 +21,8 @@ import org.schabi.newpipe.R
 import org.schabi.newpipe.database.feed.model.FeedGroupEntity
 import org.schabi.newpipe.database.subscription.NotificationMode
 import org.schabi.newpipe.database.subscription.SubscriptionEntity
+import org.schabi.newpipe.euphrates.platforms.EuphratesServices
 import org.schabi.newpipe.extractor.Info
-import org.schabi.newpipe.extractor.NewPipe
-import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.feed.FeedInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.ktx.getStringSafe
@@ -175,7 +174,7 @@ class FeedLoadManager(private val context: Context) {
             val errors = ArrayList<Throwable>()
 
             if (useFeedExtractor) {
-                NewPipe.getService(subscriptionEntity.serviceId)
+                EuphratesServices.getService(subscriptionEntity.serviceId)
                     .getFeedExtractor(subscriptionEntity.url)
                     ?.also { feedExtractor ->
                         // the user wants to use a feed extractor and there is one, use it

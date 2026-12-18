@@ -21,8 +21,8 @@ import com.evernote.android.state.State;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.UserAction;
+import org.schabi.newpipe.euphrates.platforms.EuphratesServices;
 import org.schabi.newpipe.extractor.ListExtractor;
-import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.ServiceList;
 import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
@@ -50,14 +50,14 @@ public class KioskFragment extends BaseListInfoFragment<StreamInfoItem, KioskInf
     //////////////////////////////////////////////////////////////////////////*/
 
     public static KioskFragment getInstance(final int serviceId) throws ExtractionException {
-        return getInstance(serviceId, NewPipe.getService(serviceId)
+        return getInstance(serviceId, EuphratesServices.getService(serviceId)
                 .getKioskList().getDefaultKioskId());
     }
 
     public static KioskFragment getInstance(final int serviceId, final String kioskId)
             throws ExtractionException {
         final KioskFragment instance = new KioskFragment();
-        final StreamingService service = NewPipe.getService(serviceId);
+        final StreamingService service = EuphratesServices.getService(serviceId);
         final ListLinkHandlerFactory kioskLinkHandlerFactory = service.getKioskList()
                 .getListLinkHandlerFactoryByType(kioskId);
         instance.setInitialData(serviceId,

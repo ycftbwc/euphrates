@@ -9,6 +9,7 @@ import org.schabi.newpipe.R
 import org.schabi.newpipe.euphrates.auth.OriginalTitleResolver
 import org.schabi.newpipe.euphrates.auth.YouTubeAuthManager
 import org.schabi.newpipe.euphrates.dearrow.DeArrowClient
+import org.schabi.newpipe.euphrates.platforms.EuphratesServices
 import org.schabi.newpipe.euphrates.platforms.YtDlpUrlHelper
 import org.schabi.newpipe.euphrates.settings.EuphratesPrefs
 import org.schabi.newpipe.extractor.stream.StreamInfo
@@ -27,7 +28,9 @@ object YtDlpFallbackExtractor {
         }
         if (context == null) return enrichedUpstream
 
-        if (!YtDlpUrlHelper.isNativeNewPipeUrl(url)) {
+        if (EuphratesServices.isCustomService(serviceId) ||
+            !YtDlpUrlHelper.isNativeNewPipeUrl(url)
+        ) {
             return extractViaYtDlpSingle(context, serviceId, url, showNotice = false)
         }
 

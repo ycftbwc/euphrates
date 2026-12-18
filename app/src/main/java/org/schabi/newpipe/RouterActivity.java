@@ -53,9 +53,9 @@ import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.error.ReCaptchaActivity;
 import org.schabi.newpipe.error.UserAction;
+import org.schabi.newpipe.euphrates.platforms.EuphratesServices;
 import org.schabi.newpipe.euphrates.platforms.YtDlpUrlHelper;
 import org.schabi.newpipe.extractor.Info;
-import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.StreamingService.LinkType;
 import org.schabi.newpipe.extractor.channel.ChannelInfo;
@@ -227,12 +227,12 @@ public class RouterActivity extends AppCompatActivity {
                 .fromCallable(() -> {
                     try {
                         if (currentServiceId == -1) {
-                            currentService = NewPipe.getServiceByUrl(url);
+                            currentService = EuphratesServices.getServiceByUrl(url);
                             currentServiceId = currentService.getServiceId();
                             currentLinkType = currentService.getLinkTypeByUrl(url);
                             currentUrl = url;
                         } else {
-                            currentService = NewPipe.getService(currentServiceId);
+                            currentService = EuphratesServices.getService(currentServiceId);
                         }
 
                         // return whether the url was found to be supported or not
@@ -240,7 +240,7 @@ public class RouterActivity extends AppCompatActivity {
                     } catch (final ExtractionException e) {
                         // [Euphrates] Handle BitChute / Rumble / yt-dlp-supported external URLs
                         if (YtDlpUrlHelper.isSupportedExternalUrl(url)) {
-                            currentService = NewPipe.getService(0);
+                            currentService = EuphratesServices.getService(0);
                             currentServiceId = 0;
                             currentLinkType = LinkType.STREAM;
                             currentUrl = url;

@@ -61,13 +61,13 @@ object DeArrowClient {
 
     fun parseBrandingResponse(json: String, videoId: String): DeArrowBranding? = runCatching {
         val root = JsonParser.`object`().from(json)
-        val videoObj = root.getObject(videoId) ?: return null
-        val titles = videoObj.getArray("titles")
+        val videoObj = root.getObject(videoId, null) ?: return null
+        val titles = videoObj.getArray("titles", null)
         var bestTitle: String? = null
         var bestVotes = Int.MIN_VALUE
         if (titles != null) {
             for (i in 0 until titles.size) {
-                val t = titles.getObject(i) ?: continue
+                val t = titles.getObject(i, null) ?: continue
                 val locked = t.getBoolean("locked", false)
                 val votes = t.getInt("votes", 0)
                 val text = t.getString("title", "").trim()
@@ -77,10 +77,10 @@ object DeArrowClient {
                 }
             }
         }
-        val thumbs = videoObj.getArray("thumbnails")
+        val thumbs = videoObj.getArray("thumbnails", null)
         var ts: Double? = null
         if (thumbs != null && thumbs.size > 0) {
-            val first = thumbs.getObject(0)
+            val first = thumbs.getObject(0, null)
             if (first != null && first.has("timestamp") && !first.getBoolean("original", false)) {
                 ts = first.getDouble("timestamp")
             }

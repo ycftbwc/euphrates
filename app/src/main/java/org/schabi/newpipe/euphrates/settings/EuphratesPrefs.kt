@@ -2,9 +2,15 @@ package org.schabi.newpipe.euphrates.settings
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.preference.PreferenceManager
 
 object EuphratesPrefs {
     const val PREFS_NAME = "euphrates_prefs"
+    private const val KEY_MIGRATED_V1 = "euphrates_prefs_migrated_v1"
+
+    @Volatile
+    private var migrated = false
+    private val migrationLock = Any()
 
     const val KEY_SB_ENABLED = "euphrates_sb_enabled"
     const val KEY_SB_BILIBILI = "euphrates_sb_bilibili"
@@ -59,7 +65,42 @@ object EuphratesPrefs {
 
     @JvmStatic
     fun prefs(context: Context): SharedPreferences {
-        return context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val appCtx = context.applicationContext
+        val def = PreferenceManager.getDefaultSharedPreferences(appCtx)
+        migrateLegacyIfNeeded(appCtx, def)
+        return def
+    }
+
+    private fun migrateLegacyIfNeeded(appCtx: Context, def: SharedPreferences) {
+        if (migrated || def.getBoolean(KEY_MIGRATED_V1, false)) {
+            migrated = true
+            return
+        }
+        synchronized(migrationLock) {
+            if (migrated || def.getBoolean(KEY_MIGRATED_V1, false)) {
+                migrated = true
+                return
+            }
+            val legacy = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).all
+            val editor = def.edit()
+            for ((key, value) in legacy) {
+                if (def.contains(key)) continue
+                when (value) {
+                    is Boolean -> editor.putBoolean(key, value)
+                    is Int -> editor.putInt(key, value)
+                    is Long -> editor.putLong(key, value)
+                    is Float -> editor.putFloat(key, value)
+                    is String -> editor.putString(key, value)
+                    is Set<*> -> editor.putStringSet(
+                        key,
+                        value.filterIsInstance<String>().toSet()
+                    )
+                }
+            }
+            editor.putBoolean(KEY_MIGRATED_V1, true)
+            editor.apply()
+            migrated = true
+        }
     }
 
     @JvmStatic

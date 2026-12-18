@@ -61,6 +61,26 @@
         app:iconSpaceReserved="false"
         app:useSimpleSummaryProvider="true" />
 
+    <ListPreference
+        android:defaultValue="AUTO"
+        android:entries="@array/euphrates_video_codec_entries"
+        android:entryValues="@array/euphrates_video_codec_values"
+        android:key="euphrates_video_codec"
+        android:title="@string/euphrates_video_codec_title"
+        app:singleLineTitle="false"
+        app:iconSpaceReserved="false"
+        app:useSimpleSummaryProvider="true" />
+
+    <ListPreference
+        android:defaultValue="AUTO"
+        android:entries="@array/euphrates_audio_codec_entries"
+        android:entryValues="@array/euphrates_audio_codec_values"
+        android:key="euphrates_audio_codec"
+        android:title="@string/euphrates_audio_codec_title"
+        app:singleLineTitle="false"
+        app:iconSpaceReserved="false"
+        app:useSimpleSummaryProvider="true" />
+
     <SwitchPreferenceCompat
         android:defaultValue="true"
         android:key="@string/prefer_original_audio_key"
@@ -247,6 +267,37 @@
             android:key="@string/ignore_hardware_media_buttons_key"
             android:summary="@string/ignore_hardware_media_buttons_summary"
             android:title="@string/ignore_hardware_media_buttons_title"
+            app:singleLineTitle="false"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:layout="@layout/settings_category_header_layout"
+        android:title="@string/euphrates_cat_playback_controls"
+        app:singleLineTitle="false"
+        app:iconSpaceReserved="false">
+
+        <ListPreference
+            android:defaultValue="3.0"
+            android:entries="@array/euphrates_max_speed_entries"
+            android:entryValues="@array/euphrates_max_speed_values"
+            android:key="euphrates_max_speed"
+            android:title="@string/euphrates_max_speed_title"
+            app:singleLineTitle="false"
+            app:iconSpaceReserved="false"
+            app:useSimpleSummaryProvider="true" />
+
+        <PreferenceScreen
+            android:fragment="org.schabi.newpipe.euphrates.settings.EuphratesPlaybackSettingsFragment"
+            android:summary="@string/euphrates_playback_controls_summary"
+            android:title="@string/euphrates_playback_controls_title"
+            app:singleLineTitle="false"
+            app:iconSpaceReserved="false" />
+
+        <PreferenceScreen
+            android:fragment="org.schabi.newpipe.euphrates.settings.EuphratesDanmakuSettingsFragment"
+            android:summary="@string/euphrates_danmaku_settings_summary"
+            android:title="@string/euphrates_danmaku_settings_title"
             app:singleLineTitle="false"
             app:iconSpaceReserved="false" />
     </PreferenceCategory>

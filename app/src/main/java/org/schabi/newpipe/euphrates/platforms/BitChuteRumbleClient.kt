@@ -7,7 +7,9 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.jsoup.Jsoup
+import org.schabi.newpipe.App
 import org.schabi.newpipe.DownloaderImpl
+import org.schabi.newpipe.euphrates.ytdlp.YtDlpEngine
 
 enum class ExternalPlatform(val label: String) {
     BITCHUTE("BitChute"),
@@ -25,6 +27,8 @@ data class PlatformSearchItem(
 
 object BitChuteRumbleClient {
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
+    private const val BROWSER_UA =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0"
 
     fun search(platform: ExternalPlatform, query: String): List<PlatformSearchItem> {
         val trimmed = query.trim()
@@ -33,6 +37,47 @@ object BitChuteRumbleClient {
             ExternalPlatform.BITCHUTE -> searchBitChute(trimmed)
             ExternalPlatform.RUMBLE -> searchRumble(trimmed)
         }
+    }
+
+    fun fetchTrending(platform: ExternalPlatform): List<PlatformSearchItem> {
+        return when (platform) {
+            ExternalPlatform.BITCHUTE -> fetchBitChuteTrending()
+            ExternalPlatform.RUMBLE -> fetchRumbleTrending()
+        }
+    }
+
+    private fun fetchBitChuteTrending(): List<PlatformSearchItem> {
+        val client = DownloaderImpl.getInstance()?.client ?: return emptyList()
+        val bodyJson = JsonWriter.string()
+            .`object`()
+            .value("selection", "trending-day")
+            .value("offset", 0)
+            .value("limit", 25)
+            .value("advertisable", true)
+            .end()
+            .done()
+        val req = Request.Builder()
+            .url("https://api.bitchute.com/api/beta/videos")
+            .post(bodyJson.toRequestBody(jsonMediaType))
+            .header("Accept", "application/json")
+            .header("Origin", "https://www.bitchute.com")
+            .header("Referer", "https://www.bitchute.com/")
+            .build()
+        return runCatching {
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) emptyList() else parseBitChuteJson(resp.body.string())
+            }
+        }.getOrElse { emptyList() }
+    }
+
+    private fun fetchRumbleTrending(): List<PlatformSearchItem> {
+        val url = "https://rumble.com/videos?sort=views&date=today"
+        val htmlItems = fetchRumbleHtmlItems(url)
+        if (htmlItems.isNotEmpty()) return htmlItems
+        val app = App.getInstance() ?: return emptyList()
+        return runCatching {
+            YtDlpEngine.extractFlatPlaylist(app, url, ExternalPlatform.RUMBLE, 25)
+        }.getOrElse { emptyList() }
     }
 
     private fun searchBitChute(query: String): List<PlatformSearchItem> {
@@ -73,15 +118,21 @@ object BitChuteRumbleClient {
     }
 
     private fun searchRumble(query: String): List<PlatformSearchItem> {
-        val client = DownloaderImpl.getInstance()?.client ?: return emptyList()
         val encoded = URLEncoder.encode(query, Charsets.UTF_8.name())
+        val searchUrl = "https://rumble.com/search/video?q=$encoded"
+        val htmlItems = fetchRumbleHtmlItems(searchUrl)
+        if (htmlItems.isNotEmpty()) return htmlItems
+        val app = App.getInstance() ?: return emptyList()
+        return runCatching {
+            YtDlpEngine.extractFlatPlaylist(app, searchUrl, ExternalPlatform.RUMBLE, 25)
+        }.getOrElse { emptyList() }
+    }
+
+    private fun fetchRumbleHtmlItems(url: String): List<PlatformSearchItem> {
+        val client = DownloaderImpl.getInstance()?.client ?: return emptyList()
         val req = Request.Builder()
-            .url("https://rumble.com/search/video?q=$encoded")
-            .header(
-                "User-Agent",
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
-                    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-            )
+            .url(url)
+            .header("User-Agent", BROWSER_UA)
             .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
             .header("Accept-Language", "en-US,en;q=0.9")
             .build()
@@ -94,14 +145,14 @@ object BitChuteRumbleClient {
 
     fun parseBitChuteJson(json: String): List<PlatformSearchItem> = runCatching {
         val root = JsonParser.`object`().from(json)
-        val arr = root.getArray("videos") ?: return emptyList()
+        val arr = root.getArray("videos", null) ?: return emptyList()
         val out = ArrayList<PlatformSearchItem>(arr.size)
         for (i in 0 until arr.size) {
-            val obj = arr.getObject(i) ?: continue
+            val obj = arr.getObject(i, null) ?: continue
             val id = obj.getString("video_id", "").trim()
             val title = obj.getString("video_name", "").trim()
             if (id.isEmpty() || title.isEmpty()) continue
-            val uploader = obj.getObject("channel")?.getString("channel_name", "").orEmpty()
+            val uploader = obj.getObject("channel", null)?.getString("channel_name", "").orEmpty()
                 .ifBlank { obj.getString("channel_name", "") }
             val thumb = obj.getString("thumbnail_url", "")
             val duration = obj.getString("duration", "")
@@ -177,5 +228,20 @@ object BitChuteRumbleClient {
             )
         }
         return out
+    }
+
+    fun parseDurationSeconds(text: String?): Long {
+        val raw = text?.trim().orEmpty()
+        if (raw.isEmpty()) return -1L
+        if (raw.endsWith("s")) {
+            return raw.dropLast(1).toLongOrNull() ?: -1L
+        }
+        val parts = raw.split(':').mapNotNull { it.trim().toLongOrNull() }
+        if (parts.isEmpty()) return -1L
+        var total = 0L
+        for (p in parts) {
+            total = (total * 60L) + p
+        }
+        return total
     }
 }

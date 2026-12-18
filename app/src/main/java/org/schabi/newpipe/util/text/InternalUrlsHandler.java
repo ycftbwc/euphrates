@@ -5,7 +5,7 @@ import android.content.Intent;
 import androidx.core.content.ContextCompat;
 
 import androidx.annotation.NonNull;
-import org.schabi.newpipe.extractor.NewPipe;
+import org.schabi.newpipe.euphrates.platforms.EuphratesServices;
 import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
 import org.schabi.newpipe.extractor.exceptions.ParsingException;
@@ -51,7 +51,7 @@ public final class InternalUrlsHandler {
         final StreamingService service;
         final StreamingService.LinkType linkType;
         try {
-            service = NewPipe.getServiceByUrl(matchedUrl);
+            service = EuphratesServices.getServiceByUrl(matchedUrl);
             linkType = service.getLinkTypeByUrl(matchedUrl);
             if (linkType == StreamingService.LinkType.NONE) {
                 return false;

@@ -57,10 +57,11 @@ import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.error.ReCaptchaActivity;
 import org.schabi.newpipe.error.UserAction;
 import org.schabi.newpipe.euphrates.filter.SearchFilterDialog;
+import org.schabi.newpipe.euphrates.platforms.EuphratesServices;
+import org.schabi.newpipe.euphrates.platforms.YtDlpUrlHelper;
 import org.schabi.newpipe.extractor.InfoItem;
 import org.schabi.newpipe.extractor.ListExtractor;
 import org.schabi.newpipe.extractor.MetaInfo;
-import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.Page;
 import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.exceptions.ParsingException;
@@ -244,7 +245,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
 
     private void updateService() {
         try {
-            service = NewPipe.getService(serviceId);
+            service = EuphratesServices.getService(serviceId);
         } catch (final Exception e) {
             ErrorUtil.showUiErrorSnackbar(this, "Getting service for id " + serviceId, e);
         }
@@ -877,7 +878,8 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         // Check if theSearchString is a URL which can be opened by NewPipe directly
         // and open it if possible.
         try {
-            final StreamingService streamingService = NewPipe.getServiceByUrl(theSearchString);
+            final StreamingService streamingService =
+                    EuphratesServices.getServiceByUrl(theSearchString);
             showLoading();
             disposables.add(Observable
                     .fromCallable(() -> NavigationHelper.getIntentByLink(activity,
@@ -890,6 +892,13 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
                     }, throwable -> showTextError(getString(R.string.unsupported_url))));
             return;
         } catch (final Exception ignored) {
+            if (YtDlpUrlHelper.isSupportedExternalUrl(theSearchString)) {
+                getFM().popBackStackImmediate();
+                NavigationHelper.openVideoDetailFragment(
+                        requireContext(), getFM(), 0, theSearchString, theSearchString,
+                        null, false);
+                return;
+            }
             // Exception occurred, it's not a url
         }
 

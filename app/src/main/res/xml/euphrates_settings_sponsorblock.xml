@@ -3,121 +3,149 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:title="@string/euphrates_cat_sponsorblock">
 
-    <SwitchPreferenceCompat
-        android:key="euphrates_sb_enabled"
-        android:title="@string/euphrates_sb_enabled_title"
-        android:summary="@string/euphrates_sb_enabled_summary"
-        android:defaultValue="true"
-        app:iconSpaceReserved="false" />
+    <PreferenceCategory
+        android:layout="@layout/settings_category_header_layout"
+        android:title="@string/euphrates_cat_sponsorblock_general"
+        app:singleLineTitle="false"
+        app:iconSpaceReserved="false">
 
-    <SwitchPreferenceCompat
-        android:key="euphrates_sb_bilibili"
-        android:title="@string/euphrates_sb_bilibili_title"
-        android:summary="@string/euphrates_sb_bilibili_summary"
-        android:defaultValue="true"
-        app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            android:key="euphrates_sb_enabled"
+            android:title="@string/euphrates_sb_enabled_title"
+            android:summary="@string/euphrates_sb_enabled_summary"
+            android:defaultValue="true"
+            app:singleLineTitle="false"
+            app:iconSpaceReserved="false" />
 
-    <EditTextPreference
-        android:key="euphrates_sb_api_url"
-        android:title="@string/euphrates_sb_api_url_title"
-        android:defaultValue="https://sponsor.ajay.app"
-        app:useSimpleSummaryProvider="true"
-        app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            android:key="euphrates_sb_bilibili"
+            android:title="@string/euphrates_sb_bilibili_title"
+            android:summary="@string/euphrates_sb_bilibili_summary"
+            android:defaultValue="true"
+            app:singleLineTitle="false"
+            app:iconSpaceReserved="false" />
 
-    <EditTextPreference
-        android:key="euphrates_sb_whitelist"
-        android:title="@string/euphrates_sb_whitelist_title"
-        android:summary="@string/euphrates_sb_whitelist_summary"
-        app:iconSpaceReserved="false" />
+        <EditTextPreference
+            android:key="euphrates_sb_api_url"
+            android:title="@string/euphrates_sb_api_url_title"
+            android:defaultValue="https://sponsor.ajay.app"
+            app:useSimpleSummaryProvider="true"
+            app:singleLineTitle="false"
+            app:iconSpaceReserved="false" />
 
-    <ListPreference
-        android:key="euphrates_sb_cat_sponsor"
-        android:title="@string/euphrates_sb_cat_sponsor"
-        android:entries="@array/euphrates_sb_actions_entries"
-        android:entryValues="@array/euphrates_sb_actions_values"
-        android:defaultValue="AUTO_SKIP"
-        app:useSimpleSummaryProvider="true"
-        app:iconSpaceReserved="false" />
+        <EditTextPreference
+            android:key="euphrates_sb_whitelist"
+            android:title="@string/euphrates_sb_whitelist_title"
+            android:summary="@string/euphrates_sb_whitelist_summary"
+            app:singleLineTitle="false"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
 
-    <ListPreference
-        android:key="euphrates_sb_cat_selfpromo"
-        android:title="@string/euphrates_sb_cat_selfpromo"
-        android:entries="@array/euphrates_sb_actions_entries"
-        android:entryValues="@array/euphrates_sb_actions_values"
-        android:defaultValue="AUTO_SKIP"
-        app:useSimpleSummaryProvider="true"
-        app:iconSpaceReserved="false" />
+    <PreferenceCategory
+        android:layout="@layout/settings_category_header_layout"
+        android:title="@string/euphrates_cat_sponsorblock_categories"
+        app:singleLineTitle="false"
+        app:iconSpaceReserved="false">
 
-    <ListPreference
-        android:key="euphrates_sb_cat_interaction"
-        android:title="@string/euphrates_sb_cat_interaction"
-        android:entries="@array/euphrates_sb_actions_entries"
-        android:entryValues="@array/euphrates_sb_actions_values"
-        android:defaultValue="MANUAL_SKIP"
-        app:useSimpleSummaryProvider="true"
-        app:iconSpaceReserved="false" />
+        <ListPreference
+            android:key="euphrates_sb_cat_sponsor"
+            android:title="@string/euphrates_sb_cat_sponsor"
+            android:entries="@array/euphrates_sb_actions_entries"
+            android:entryValues="@array/euphrates_sb_actions_values"
+            android:defaultValue="AUTO_SKIP"
+            app:useSimpleSummaryProvider="true"
+            app:singleLineTitle="false"
+            app:iconSpaceReserved="false" />
 
-    <ListPreference
-        android:key="euphrates_sb_cat_intro"
-        android:title="@string/euphrates_sb_cat_intro"
-        android:entries="@array/euphrates_sb_actions_entries"
-        android:entryValues="@array/euphrates_sb_actions_values"
-        android:defaultValue="MANUAL_SKIP"
-        app:useSimpleSummaryProvider="true"
-        app:iconSpaceReserved="false" />
+        <ListPreference
+            android:key="euphrates_sb_cat_selfpromo"
+            android:title="@string/euphrates_sb_cat_selfpromo"
+            android:entries="@array/euphrates_sb_actions_entries"
+            android:entryValues="@array/euphrates_sb_actions_values"
+            android:defaultValue="AUTO_SKIP"
+            app:useSimpleSummaryProvider="true"
+            app:singleLineTitle="false"
+            app:iconSpaceReserved="false" />
 
-    <ListPreference
-        android:key="euphrates_sb_cat_outro"
-        android:title="@string/euphrates_sb_cat_outro"
-        android:entries="@array/euphrates_sb_actions_entries"
-        android:entryValues="@array/euphrates_sb_actions_values"
-        android:defaultValue="MANUAL_SKIP"
-        app:useSimpleSummaryProvider="true"
-        app:iconSpaceReserved="false" />
+        <ListPreference
+            android:key="euphrates_sb_cat_interaction"
+            android:title="@string/euphrates_sb_cat_interaction"
+            android:entries="@array/euphrates_sb_actions_entries"
+            android:entryValues="@array/euphrates_sb_actions_values"
+            android:defaultValue="MANUAL_SKIP"
+            app:useSimpleSummaryProvider="true"
+            app:singleLineTitle="false"
+            app:iconSpaceReserved="false" />
 
-    <ListPreference
-        android:key="euphrates_sb_cat_preview"
-        android:title="@string/euphrates_sb_cat_preview"
-        android:entries="@array/euphrates_sb_actions_entries"
-        android:entryValues="@array/euphrates_sb_actions_values"
-        android:defaultValue="MANUAL_SKIP"
-        app:useSimpleSummaryProvider="true"
-        app:iconSpaceReserved="false" />
+        <ListPreference
+            android:key="euphrates_sb_cat_intro"
+            android:title="@string/euphrates_sb_cat_intro"
+            android:entries="@array/euphrates_sb_actions_entries"
+            android:entryValues="@array/euphrates_sb_actions_values"
+            android:defaultValue="MANUAL_SKIP"
+            app:useSimpleSummaryProvider="true"
+            app:singleLineTitle="false"
+            app:iconSpaceReserved="false" />
 
-    <ListPreference
-        android:key="euphrates_sb_cat_filler"
-        android:title="@string/euphrates_sb_cat_filler"
-        android:entries="@array/euphrates_sb_actions_entries"
-        android:entryValues="@array/euphrates_sb_actions_values"
-        android:defaultValue="HIGHLIGHT_ONLY"
-        app:useSimpleSummaryProvider="true"
-        app:iconSpaceReserved="false" />
+        <ListPreference
+            android:key="euphrates_sb_cat_outro"
+            android:title="@string/euphrates_sb_cat_outro"
+            android:entries="@array/euphrates_sb_actions_entries"
+            android:entryValues="@array/euphrates_sb_actions_values"
+            android:defaultValue="MANUAL_SKIP"
+            app:useSimpleSummaryProvider="true"
+            app:singleLineTitle="false"
+            app:iconSpaceReserved="false" />
 
-    <ListPreference
-        android:key="euphrates_sb_cat_music_offtopic"
-        android:title="@string/euphrates_sb_cat_music_offtopic"
-        android:entries="@array/euphrates_sb_actions_entries"
-        android:entryValues="@array/euphrates_sb_actions_values"
-        android:defaultValue="AUTO_SKIP"
-        app:useSimpleSummaryProvider="true"
-        app:iconSpaceReserved="false" />
+        <ListPreference
+            android:key="euphrates_sb_cat_preview"
+            android:title="@string/euphrates_sb_cat_preview"
+            android:entries="@array/euphrates_sb_actions_entries"
+            android:entryValues="@array/euphrates_sb_actions_values"
+            android:defaultValue="MANUAL_SKIP"
+            app:useSimpleSummaryProvider="true"
+            app:singleLineTitle="false"
+            app:iconSpaceReserved="false" />
 
-    <ListPreference
-        android:key="euphrates_sb_cat_poi_highlight"
-        android:title="@string/euphrates_sb_cat_poi_highlight"
-        android:entries="@array/euphrates_sb_actions_entries"
-        android:entryValues="@array/euphrates_sb_actions_values"
-        android:defaultValue="HIGHLIGHT_ONLY"
-        app:useSimpleSummaryProvider="true"
-        app:iconSpaceReserved="false" />
+        <ListPreference
+            android:key="euphrates_sb_cat_filler"
+            android:title="@string/euphrates_sb_cat_filler"
+            android:entries="@array/euphrates_sb_actions_entries"
+            android:entryValues="@array/euphrates_sb_actions_values"
+            android:defaultValue="HIGHLIGHT_ONLY"
+            app:useSimpleSummaryProvider="true"
+            app:singleLineTitle="false"
+            app:iconSpaceReserved="false" />
 
-    <ListPreference
-        android:key="euphrates_sb_cat_exclusive_access"
-        android:title="@string/euphrates_sb_cat_exclusive_access"
-        android:entries="@array/euphrates_sb_actions_entries"
-        android:entryValues="@array/euphrates_sb_actions_values"
-        android:defaultValue="HIGHLIGHT_ONLY"
-        app:useSimpleSummaryProvider="true"
-        app:iconSpaceReserved="false" />
+        <ListPreference
+            android:key="euphrates_sb_cat_music_offtopic"
+            android:title="@string/euphrates_sb_cat_music_offtopic"
+            android:entries="@array/euphrates_sb_actions_entries"
+            android:entryValues="@array/euphrates_sb_actions_values"
+            android:defaultValue="AUTO_SKIP"
+            app:useSimpleSummaryProvider="true"
+            app:singleLineTitle="false"
+            app:iconSpaceReserved="false" />
+
+        <ListPreference
+            android:key="euphrates_sb_cat_poi_highlight"
+            android:title="@string/euphrates_sb_cat_poi_highlight"
+            android:entries="@array/euphrates_sb_actions_entries"
+            android:entryValues="@array/euphrates_sb_actions_values"
+            android:defaultValue="HIGHLIGHT_ONLY"
+            app:useSimpleSummaryProvider="true"
+            app:singleLineTitle="false"
+            app:iconSpaceReserved="false" />
+
+        <ListPreference
+            android:key="euphrates_sb_cat_exclusive_access"
+            android:title="@string/euphrates_sb_cat_exclusive_access"
+            android:entries="@array/euphrates_sb_actions_entries"
+            android:entryValues="@array/euphrates_sb_actions_values"
+            android:defaultValue="HIGHLIGHT_ONLY"
+            app:useSimpleSummaryProvider="true"
+            app:singleLineTitle="false"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
 
 </PreferenceScreen>

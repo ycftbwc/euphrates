@@ -10,6 +10,7 @@
         android:entryValues="@array/euphrates_ytdlp_mode_values"
         android:defaultValue="AUTO"
         app:useSimpleSummaryProvider="true"
+        app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
     <ListPreference
@@ -19,12 +20,20 @@
         android:entryValues="@array/euphrates_ytdlp_channel_values"
         android:defaultValue="STABLE"
         app:useSimpleSummaryProvider="true"
+        app:singleLineTitle="false"
+        app:iconSpaceReserved="false" />
+
+    <org.schabi.newpipe.euphrates.settings.YtDlpProgressPreference
+        android:key="euphrates_pref_ytdlp_status"
+        android:title="@string/euphrates_ytdlp_progress_title"
+        app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
     <Preference
         android:key="euphrates_pref_ytdlp_update"
         android:title="@string/euphrates_ytdlp_update_title"
         android:summary="@string/euphrates_ytdlp_version_checking"
+        app:singleLineTitle="false"
         app:iconSpaceReserved="false" />
 
 </PreferenceScreen>

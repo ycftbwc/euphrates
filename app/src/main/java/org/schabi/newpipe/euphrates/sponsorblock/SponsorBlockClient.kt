@@ -48,7 +48,7 @@ object SponsorBlockClient {
         )
         val prefix = sha256Prefix4(target.videoId)
         val url = "${target.apiBase}/api/skipSegments/$prefix?categories=$catsParam" +
-            "&actionTypes=%5B%22skip%22%2C%22mute%22%2C%22poi%22%5D"
+            "&actionTypes=%5B%22skip%22%2C%22mute%22%2C%22poi%22%2C%22full%22%5D"
         val req = Request.Builder().url(url).header("Accept", "application/json").build()
 
         return runCatching {
@@ -103,14 +103,14 @@ object SponsorBlockClient {
         val root = runCatching { JsonParser.array().from(json) }.getOrNull() ?: return emptyList()
         val out = ArrayList<SponsorBlockSegment>()
         for (i in 0 until root.size) {
-            val obj = root.getObject(i) ?: continue
+            val obj = root.getObject(i, null) ?: continue
             if (obj.getString("videoID") != targetVideoId) continue
-            val segs = obj.getArray("segments") ?: continue
+            val segs = obj.getArray("segments", null) ?: continue
             for (j in 0 until segs.size) {
-                val segObj = segs.getObject(j) ?: continue
+                val segObj = segs.getObject(j, null) ?: continue
                 val category = SponsorBlockCategory.fromApiKey(segObj.getString("category", ""))
                     ?: continue
-                val arr = segObj.getArray("segment") ?: continue
+                val arr = segObj.getArray("segment", null) ?: continue
                 if (arr.size < 2) continue
                 val startMs = (arr.getDouble(0, 0.0) * 1000.0).toLong().coerceAtLeast(0L)
                 val endMs = (arr.getDouble(1, 0.0) * 1000.0).toLong().coerceAtLeast(startMs)
