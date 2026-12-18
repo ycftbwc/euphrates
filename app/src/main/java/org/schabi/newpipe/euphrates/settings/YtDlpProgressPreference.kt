@@ -52,11 +52,14 @@ class YtDlpProgressPreference @JvmOverloads constructor(
     }
 
     private fun bindProgress(p: YtDlpProgress) {
-        summary = p.detail
+        val active = p.phase == YtDlpPhase.CHECKING_UPDATE ||
+            p.phase == YtDlpPhase.DOWNLOADING_UPDATE
+        summary = if (p.phase == YtDlpPhase.READY) {
+            "Ready · ${YtDlpEngine.getRuntimeSummary(context)}"
+        } else {
+            p.detail
+        }
         val bar = progressBar ?: return
-        val active = p.phase != YtDlpPhase.READY &&
-            p.phase != YtDlpPhase.ERROR &&
-            p.phase != YtDlpPhase.IDLE
         if (active) {
             bar.visibility = View.VISIBLE
             bar.isIndeterminate = p.phase == YtDlpPhase.CHECKING_UPDATE ||

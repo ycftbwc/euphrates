@@ -43,7 +43,7 @@ configure<ApplicationExtension> {
         applicationId = "io.euphrates.app"
         resValue("string", "app_name", "Euphrates")
         minSdk {
-            // [Euphrates] youtubedl-android 0.18.1 requires minSdk 24
+            // [Euphrates] androidx.webkit & androidx.work require minSdk 24
             version = release(24)
         }
         targetSdk {
@@ -159,6 +159,12 @@ configure<ApplicationExtension> {
     packaging {
         jniLibs {
             useLegacyPackaging = true
+            keepDebugSymbols += setOf(
+                "**/libpython_stdlib.zip.so",
+                "**/libpython_cacert.so",
+                "**/libytdlp_boot.so",
+                "**/libytdlp_app.so"
+            )
         }
         resources {
             // remove two files which belong to jsoup
@@ -309,11 +315,8 @@ dependencies {
     implementation(libs.squareup.okhttp.brotli)
     implementation(libs.okhttp.dnsoverhttps)
 
-    // [Euphrates] Conscrypt TLS & yt-dlp runtime stack (library + FFmpeg + Aria2c + QuickJS)
+    // [Euphrates] Conscrypt TLS
     implementation(libs.conscrypt.android)
-    implementation(libs.youtubedl.android.library)
-    implementation(libs.youtubedl.android.ffmpeg)
-    implementation(libs.youtubedl.android.aria2c)
 
     // Media player
     implementation(libs.google.exoplayer.core)

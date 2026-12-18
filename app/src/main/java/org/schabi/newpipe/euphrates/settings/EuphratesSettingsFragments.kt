@@ -90,25 +90,18 @@ class EuphratesExtractorSettingsFragment : BaseEuphratesPreferenceFragment() {
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         super.onCreatePreferences(savedInstanceState, rootKey)
         val updatePref = findPreference<Preference>("euphrates_pref_ytdlp_update") ?: return
-        if (YtDlpEngine.currentProgress().phase == YtDlpPhase.IDLE) {
-            YtDlpEngine.initAsync(requireContext())
-        }
-        refreshVersionSummary(updatePref)
+        updatePref.summary = YtDlpEngine.getRuntimeSummary(requireContext())
         disposables.add(
             YtDlpEngine.observeProgress()
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe({ p ->
-                    val busy = p.phase == YtDlpPhase.UNPACKING_PYTHON ||
-                        p.phase == YtDlpPhase.UNPACKING_YTDLP ||
-                        p.phase == YtDlpPhase.UNPACKING_FFMPEG ||
-                        p.phase == YtDlpPhase.UNPACKING_ARIA2C ||
-                        p.phase == YtDlpPhase.CHECKING_UPDATE ||
+                    val busy = p.phase == YtDlpPhase.CHECKING_UPDATE ||
                         p.phase == YtDlpPhase.DOWNLOADING_UPDATE
                     updatePref.isEnabled = !busy
                     if (busy || p.phase == YtDlpPhase.ERROR) {
                         updatePref.summary = p.detail
                     } else {
-                        refreshVersionSummary(updatePref)
+                        updatePref.summary = YtDlpEngine.getRuntimeSummary(requireContext())
                     }
                 }, { })
         )
@@ -125,23 +118,16 @@ class EuphratesExtractorSettingsFragment : BaseEuphratesPreferenceFragment() {
                     .subscribe({ msg ->
                         updatePref.isEnabled = true
                         Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
-                        refreshVersionSummary(updatePref)
+                        updatePref.summary = YtDlpEngine.getRuntimeSummary(requireContext())
                     }, { err ->
                         updatePref.isEnabled = true
-                        updatePref.summary = err.localizedMessage ?: "Update failed"
+                        val errMsg = err.localizedMessage ?: "Update failed"
+                        updatePref.summary = errMsg
+                        Toast.makeText(requireContext(), errMsg, Toast.LENGTH_LONG).show()
                     })
             )
             true
         }
-    }
-
-    private fun refreshVersionSummary(pref: Preference) {
-        disposables.add(
-            Single.fromCallable { YtDlpEngine.getRuntimeSummary(requireContext()) }
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe({ summary -> pref.summary = summary }, { })
-        )
     }
 
     override fun onDestroy() {

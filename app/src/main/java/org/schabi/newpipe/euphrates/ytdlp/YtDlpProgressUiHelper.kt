@@ -18,11 +18,7 @@ object YtDlpProgressUiHelper {
         val d = YtDlpEngine.observeProgress()
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe({ p ->
-                val active = p.phase == YtDlpPhase.UNPACKING_PYTHON ||
-                    p.phase == YtDlpPhase.UNPACKING_YTDLP ||
-                    p.phase == YtDlpPhase.UNPACKING_FFMPEG ||
-                    p.phase == YtDlpPhase.UNPACKING_ARIA2C ||
-                    p.phase == YtDlpPhase.CHECKING_UPDATE ||
+                val active = p.phase == YtDlpPhase.CHECKING_UPDATE ||
                     p.phase == YtDlpPhase.DOWNLOADING_UPDATE
                 if (active) {
                     val msg = "yt-dlp: ${p.detail}"

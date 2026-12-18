@@ -99,25 +99,15 @@ class YtDlpStreamInfoMapperTest {
     }
 
     @Test
-    fun formatsProgressDetailWithPercentageAndRemainingMb() {
+    fun formatsProgressDetailAndParsesDumpSingleJson() {
         val mb = 1024L * 1024L
-        val python = YtDlpEngine.formatProgressDetail(
-            YtDlpPhase.UNPACKING_PYTHON,
-            40,
-            20L * mb,
-            50L * mb
+        val checking = YtDlpEngine.formatProgressDetail(
+            YtDlpPhase.CHECKING_UPDATE,
+            0,
+            0L,
+            0L
         )
-        assertTrue(python.contains("40%"))
-        assertTrue(python.contains("30.0 MB left"))
-
-        val ffmpeg = YtDlpEngine.formatProgressDetail(
-            YtDlpPhase.UNPACKING_FFMPEG,
-            50,
-            10L * mb,
-            20L * mb
-        )
-        assertTrue(ffmpeg.contains("50%"))
-        assertTrue(ffmpeg.contains("10.0 MB left"))
+        assertTrue(checking.contains("Checking"))
 
         val dl = YtDlpEngine.formatProgressDetail(
             YtDlpPhase.DOWNLOADING_UPDATE,
@@ -138,5 +128,55 @@ class YtDlpStreamInfoMapperTest {
             version = "2026.12.12"
         )
         assertEquals("Ready · yt-dlp 2026.12.12", ready)
+
+        val json = """
+            {
+              "id": "yt123",
+              "fulltitle": "Sample Video Title",
+              "webpage_url": "https://www.youtube.com/watch?v=yt123",
+              "duration": 213.4,
+              "description": "Desc",
+              "uploader": "Creator",
+              "uploader_url": "https://www.youtube.com/@Creator",
+              "view_count": 9001,
+              "like_count": 420,
+              "is_live": false,
+              "thumbnails": [{"url": "https://i.ytimg.com/vi/yt123/hqdefault.jpg"}],
+              "tags": ["music", "demo"],
+              "categories": ["Music"],
+              "formats": [
+                {
+                  "format_id": "18",
+                  "url": "https://example.com/v.mp4",
+                  "ext": "mp4",
+                  "vcodec": "avc1",
+                  "acodec": "mp4a",
+                  "height": 360,
+                  "fps": 30
+                },
+                {
+                  "format_id": "251",
+                  "url": "https://example.com/a.webm",
+                  "ext": "webm",
+                  "vcodec": "none",
+                  "acodec": "opus",
+                  "abr": 160.2
+                }
+              ]
+            }
+        """.trimIndent()
+        val parsed = YtDlpEngine.parseMediaJson("https://www.youtube.com/watch?v=yt123", json)
+        assertEquals("Sample Video Title", parsed.title)
+        assertEquals(213L, parsed.durationSec)
+        assertEquals("Creator", parsed.uploader)
+        assertEquals(9001L, parsed.viewCount)
+        assertEquals(420L, parsed.likeCount)
+        assertEquals(-1L, parsed.dislikeCount)
+        assertEquals(listOf("https://i.ytimg.com/vi/yt123/hqdefault.jpg"), parsed.thumbnailUrls)
+        assertEquals(listOf("music", "demo"), parsed.tags)
+        assertEquals("Music", parsed.category)
+        assertEquals(2, parsed.formats.size)
+        assertEquals("360p", parsed.formats[0].resolution)
+        assertEquals(160, parsed.formats[1].abr)
     }
 }

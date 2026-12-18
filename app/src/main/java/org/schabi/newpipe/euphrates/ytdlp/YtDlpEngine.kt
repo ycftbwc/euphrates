@@ -1,22 +1,14 @@
 package org.schabi.newpipe.euphrates.ytdlp
 
 import android.content.Context
-import android.util.Log
+import com.grack.nanojson.JsonObject
 import com.grack.nanojson.JsonParser
-import com.yausername.aria2c.Aria2c
-import com.yausername.ffmpeg.FFmpeg
-import com.yausername.youtubedl_android.R as YtDlpR
-import com.yausername.youtubedl_android.YoutubeDL
-import com.yausername.youtubedl_android.YoutubeDLRequest
-import com.yausername.youtubedl_android.mapper.VideoFormat
-import com.yausername.youtubedl_android.mapper.VideoInfo
 import io.reactivex.rxjava3.core.Observable
 import io.reactivex.rxjava3.subjects.BehaviorSubject
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.util.Locale
-import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.zip.ZipInputStream
 import okhttp3.OkHttpClient
@@ -27,14 +19,9 @@ import org.schabi.newpipe.euphrates.platforms.PlatformSearchItem
 import org.schabi.newpipe.euphrates.settings.EuphratesPrefs
 
 enum class YtDlpPhase {
-    IDLE,
-    UNPACKING_PYTHON,
-    UNPACKING_YTDLP,
-    UNPACKING_FFMPEG,
-    UNPACKING_ARIA2C,
+    READY,
     CHECKING_UPDATE,
     DOWNLOADING_UPDATE,
-    READY,
     ERROR
 }
 
@@ -48,18 +35,17 @@ data class YtDlpProgress(
 )
 
 object YtDlpEngine {
-    private const val TAG = "EuphratesYtDlp"
     private val VERSION_REGEX = Regex("""__version__\s*=\s*['"]([^'"]+)['"]""")
 
-    @Volatile
-    private var initialized = false
-    private val initLock = Any()
-    private val initExecutor = Executors.newSingleThreadExecutor { r ->
-        Thread(r, "euphrates-ytdlp-init").apply { isDaemon = true }
-    }
+    private const val STABLE_API =
+        "https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest"
+    private const val NIGHTLY_API =
+        "https://api.github.com/repos/yt-dlp/yt-dlp-nightly-builds/releases/latest"
+    private const val MASTER_API =
+        "https://api.github.com/repos/yt-dlp/yt-dlp-master-builds/releases/latest"
 
     private val progressSubject = BehaviorSubject.createDefault(
-        YtDlpProgress(YtDlpPhase.IDLE, 0, 0L, 0L, "Waiting to initialize yt-dlp…")
+        YtDlpProgress(YtDlpPhase.READY, 100, 1L, 1L, "Ready")
     )
 
     @JvmStatic
@@ -70,17 +56,26 @@ object YtDlpEngine {
     @JvmStatic
     fun currentProgress(): YtDlpProgress {
         return progressSubject.value ?: YtDlpProgress(
-            YtDlpPhase.IDLE,
-            0,
-            0L,
-            0L,
-            "Waiting to initialize yt-dlp…"
+            YtDlpPhase.READY,
+            100,
+            1L,
+            1L,
+            "Ready"
         )
     }
 
     @JvmStatic
     fun isReady(): Boolean {
-        return initialized && currentProgress().phase == YtDlpPhase.READY
+        return currentProgress().phase == YtDlpPhase.READY
+    }
+
+    @JvmStatic
+    fun isRuntimePresent(context: Context): Boolean {
+        val nativeDir = File(context.applicationInfo.nativeLibraryDir)
+        return File(nativeDir, "libpython.so").exists() &&
+            File(nativeDir, "libytdlp_boot.so").exists() &&
+            File(nativeDir, "libpython_stdlib.zip.so").exists() &&
+            File(nativeDir, "libytdlp_app.so").exists()
     }
 
     private fun emitProgress(
@@ -122,43 +117,6 @@ object YtDlpEngine {
         val doneMb = completedBytes.coerceAtLeast(0L) / (1024.0 * 1024.0)
         val totalMb = totalBytes.coerceAtLeast(0L) / (1024.0 * 1024.0)
         return when (phase) {
-            YtDlpPhase.IDLE -> "Waiting to initialize yt-dlp…"
-
-            YtDlpPhase.UNPACKING_PYTHON -> if (totalBytes > 0L) {
-                String.format(
-                    Locale.US,
-                    "Unpacking Python (%d%%) — ~%.1f MB left",
-                    percent,
-                    remainingMb
-                )
-            } else {
-                "Unpacking Python ($percent%)…"
-            }
-
-            YtDlpPhase.UNPACKING_YTDLP -> "Updating bundled yt-dlp ($percent%)…"
-
-            YtDlpPhase.UNPACKING_FFMPEG -> if (totalBytes > 0L) {
-                String.format(
-                    Locale.US,
-                    "Unpacking FFmpeg (%d%%) — ~%.1f MB left",
-                    percent,
-                    remainingMb
-                )
-            } else {
-                "Unpacking FFmpeg ($percent%)…"
-            }
-
-            YtDlpPhase.UNPACKING_ARIA2C -> if (totalBytes > 0L) {
-                String.format(
-                    Locale.US,
-                    "Unpacking Aria2c (%d%%) — ~%.1f MB left",
-                    percent,
-                    remainingMb
-                )
-            } else {
-                "Unpacking Aria2c ($percent%)…"
-            }
-
             YtDlpPhase.CHECKING_UPDATE -> "Checking GitHub releases…"
 
             YtDlpPhase.DOWNLOADING_UPDATE -> if (totalBytes > 0L) {
@@ -185,205 +143,42 @@ object YtDlpEngine {
         }
     }
 
-    @JvmStatic
-    fun initAsync(context: Context) {
-        val appContext = context.applicationContext
-        initExecutor.execute {
-            runCatching {
-                initIfNeeded(appContext)
-            }.onFailure { err ->
-                Log.w(TAG, "Background yt-dlp runtime init failed", err)
-                emitProgress(
-                    YtDlpPhase.ERROR,
-                    0,
-                    0L,
-                    0L,
-                    customDetail = "Init error: ${err.localizedMessage ?: "unknown"}"
-                )
-            }
-        }
+    private fun getUpdatedYtDlpFile(appContext: Context): File {
+        return File(File(appContext.noBackupFilesDir, "euphrates-ytdlp"), "yt-dlp")
     }
 
-    fun initIfNeeded(context: Context) {
-        val appContext = context.applicationContext
-        if (initialized) return
-        synchronized(initLock) {
-            if (initialized) return
+    private fun getBundledYtDlpFile(appContext: Context): File {
+        return File(appContext.applicationInfo.nativeLibraryDir, "libytdlp_app.so")
+    }
 
-            val baseDir = File(appContext.noBackupFilesDir, YoutubeDL.baseName)
-            val packagesDir = File(baseDir, "packages")
-            val nativeDir = File(appContext.applicationInfo.nativeLibraryDir)
-
-            val pythonZip = File(nativeDir, "libpython.zip.so")
-            val ffmpegZip = File(nativeDir, "libffmpeg.zip.so")
-            val aria2Zip = File(nativeDir, "libaria2c.zip.so")
-            val pythonDir = File(packagesDir, "python")
-            val ffmpegDir = File(packagesDir, "ffmpeg")
-            val aria2Dir = File(packagesDir, "aria2c")
-
-            val estPythonTotal = (pythonZip.length() * 25L / 10L).coerceAtLeast(1L)
-            val estYtdlpTotal = 3_100_000L
-            val estFfmpegTotal = (ffmpegZip.length() * 22L / 10L).coerceAtLeast(1L)
-            val estAria2Total = (aria2Zip.length() * 22L / 10L).coerceAtLeast(1L)
-            val overallTotal = estPythonTotal + estYtdlpTotal + estFfmpegTotal + estAria2Total
-
-            runMonitoredStage(
-                phase = YtDlpPhase.UNPACKING_PYTHON,
-                watchDir = pythonDir,
-                stageExpectedBytes = estPythonTotal,
-                baseCompletedBytes = 0L,
-                overallTotalBytes = overallTotal
+    private fun resolveYtDlpScript(appContext: Context): File {
+        val bundled = getBundledYtDlpFile(appContext)
+        val updated = getUpdatedYtDlpFile(appContext)
+        if (updated.exists() && updated.length() > 500_000L) {
+            val bundledVer = readVersionFromZipAppFile(bundled)
+            val updatedVer = readVersionFromZipAppFile(updated)
+            if (!updatedVer.isNullOrBlank() &&
+                (!bundled.exists() || !isBundledNewer(bundledVer, updatedVer) &&
+                    updatedVer != bundledVer)
             ) {
-                YoutubeDL.getInstance().init(appContext)
+                return updated
             }
-
-            emitProgress(
-                YtDlpPhase.UNPACKING_YTDLP,
-                32,
-                estPythonTotal,
-                overallTotal
-            )
-            runCatching { refreshBundledYtDlpIfNewer(appContext) }
-                .onFailure { Log.w(TAG, "Bundled yt-dlp refresh check failed", it) }
-
-            runMonitoredStage(
-                phase = YtDlpPhase.UNPACKING_FFMPEG,
-                watchDir = ffmpegDir,
-                stageExpectedBytes = estFfmpegTotal,
-                baseCompletedBytes = estPythonTotal + estYtdlpTotal,
-                overallTotalBytes = overallTotal
-            ) {
-                runCatching { FFmpeg.getInstance().init(appContext) }
-                    .onFailure { Log.w(TAG, "FFmpeg runtime init failed", it) }
-            }
-
-            runMonitoredStage(
-                phase = YtDlpPhase.UNPACKING_ARIA2C,
-                watchDir = aria2Dir,
-                stageExpectedBytes = estAria2Total,
-                baseCompletedBytes = estPythonTotal + estYtdlpTotal + estFfmpegTotal,
-                overallTotalBytes = overallTotal
-            ) {
-                runCatching { Aria2c.getInstance().init(appContext) }
-                    .onFailure { Log.w(TAG, "Aria2c runtime init failed", it) }
-            }
-
-            initialized = true
-            val ver = readInstalledVersionInternal(appContext)
-            val summary = buildRuntimeSummaryInternal(appContext)
-            emitProgress(
-                YtDlpPhase.READY,
-                100,
-                overallTotal,
-                overallTotal,
-                version = ver,
-                customDetail = "Ready · $summary"
-            )
-            Log.i(TAG, "yt-dlp runtime ready: $summary")
         }
-    }
-
-    private fun runMonitoredStage(
-        phase: YtDlpPhase,
-        watchDir: File,
-        stageExpectedBytes: Long,
-        baseCompletedBytes: Long,
-        overallTotalBytes: Long,
-        block: () -> Unit
-    ) {
-        val scheduler = Executors.newSingleThreadScheduledExecutor { r ->
-            Thread(r, "euphrates-unpack-meter").apply { isDaemon = true }
-        }
-        val task = scheduler.scheduleAtFixedRate({
-            val unpacked = dirSizeBytes(watchDir).coerceAtMost(stageExpectedBytes)
-            val completed = (baseCompletedBytes + unpacked).coerceAtMost(overallTotalBytes - 1L)
-            val pct = ((completed.toDouble() / overallTotalBytes.toDouble()) * 99.0).toInt()
-            emitProgress(phase, pct, completed, overallTotalBytes)
-        }, 0L, 250L, TimeUnit.MILLISECONDS)
-        try {
-            block()
-        } finally {
-            task.cancel(false)
-            scheduler.shutdownNow()
-        }
-    }
-
-    private fun dirSizeBytes(dir: File): Long {
-        if (!dir.exists()) return 0L
-        if (dir.isFile) return dir.length()
-        val children = dir.listFiles() ?: return 0L
-        var sum = 0L
-        for (c in children) {
-            sum += if (c.isDirectory) dirSizeBytes(c) else c.length()
-        }
-        return sum
-    }
-
-    private fun refreshBundledYtDlpIfNewer(appContext: Context) {
-        val ytdlpFile = getYtDlpBinaryFile(appContext)
-        val bundledBytes = runCatching {
-            appContext.resources.openRawResource(YtDlpR.raw.ytdlp).use { it.readBytes() }
-        }.getOrNull() ?: return
-        val bundledVersion = readVersionFromZipAppBytes(bundledBytes)
-        val installedVersion = if (ytdlpFile.exists()) readVersionFromZipAppFile(ytdlpFile) else null
-        if (!ytdlpFile.exists() || isBundledNewer(bundledVersion, installedVersion)) {
-            ytdlpFile.parentFile?.mkdirs()
-            val tmp = File(ytdlpFile.parentFile, "${ytdlpFile.name}.tmp")
-            tmp.writeBytes(bundledBytes)
-            if (!tmp.renameTo(ytdlpFile)) {
-                ytdlpFile.writeBytes(bundledBytes)
-                tmp.delete()
-            }
-            if (!bundledVersion.isNullOrBlank()) {
-                persistDlpVersion(appContext, bundledVersion, bundledVersion)
-            }
-            Log.i(TAG, "Installed bundled yt-dlp $bundledVersion (was $installedVersion)")
-        }
-    }
-
-    private fun persistDlpVersion(appContext: Context, version: String, releaseName: String) {
-        runCatching {
-            appContext.getSharedPreferences("youtubedl-android", Context.MODE_PRIVATE)
-                .edit()
-                .putString("dlpVersion", version)
-                .putString("dlpVersionName", releaseName)
-                .apply()
-        }
-    }
-
-    private fun getYtDlpBinaryFile(appContext: Context): File {
-        val baseDir = File(appContext.noBackupFilesDir, YoutubeDL.baseName)
-        val ytdlpDir = File(baseDir, YoutubeDL.ytdlpDirName)
-        return File(ytdlpDir, YoutubeDL.ytdlpBin)
+        return bundled
     }
 
     @JvmStatic
     fun getVersion(context: Context): String? {
         return runCatching {
             val appContext = context.applicationContext
-            initIfNeeded(appContext)
-            readInstalledVersionInternal(appContext)
+            val script = resolveYtDlpScript(appContext)
+            readVersionFromZipAppFile(script) ?: readVersionFromZipAppFile(
+                getBundledYtDlpFile(appContext)
+            )
         }.getOrNull()
     }
 
-    private fun readInstalledVersionInternal(appContext: Context): String? {
-        val onDisk = readVersionFromZipAppFile(getYtDlpBinaryFile(appContext))
-        if (!onDisk.isNullOrBlank()) return onDisk
-        val fromUpdater = YoutubeDL.getInstance().versionName(appContext)
-            ?: YoutubeDL.getInstance().version(appContext)
-        if (!fromUpdater.isNullOrBlank()) return fromUpdater
-        return readBundledVersion(appContext)
-    }
-
-    private fun readBundledVersion(appContext: Context): String? {
-        return runCatching {
-            appContext.resources.openRawResource(YtDlpR.raw.ytdlp).use { input ->
-                readVersionFromZipAppBytes(input.readBytes())
-            }
-        }.getOrNull()
-    }
-
-    private fun readVersionFromZipAppFile(file: File): String? {
+    internal fun readVersionFromZipAppFile(file: File): String? {
         if (!file.exists() || file.length() == 0L) return null
         return runCatching { readVersionFromZipAppBytes(file.readBytes()) }.getOrNull()
     }
@@ -439,21 +234,12 @@ object YtDlpEngine {
 
     @JvmStatic
     fun getRuntimeSummary(context: Context): String {
-        return runCatching {
-            val appContext = context.applicationContext
-            initIfNeeded(appContext)
-            buildRuntimeSummaryInternal(appContext)
-        }.getOrElse { "Runtime initialization pending" }
-    }
-
-    private fun buildRuntimeSummaryInternal(appContext: Context): String {
-        val ver = readInstalledVersionInternal(appContext) ?: "bundled"
+        val appContext = context.applicationContext
+        val ver = getVersion(appContext) ?: "missing"
         val nativeDir = File(appContext.applicationInfo.nativeLibraryDir)
         val components = buildList {
-            if (File(nativeDir, "libpython.so").exists()) add("Python")
+            if (File(nativeDir, "libpython.so").exists()) add("Python 3.12")
             if (File(nativeDir, "libqjs.so").exists()) add("QuickJS")
-            if (File(nativeDir, "libffmpeg.so").exists()) add("FFmpeg")
-            if (File(nativeDir, "libaria2c.so").exists()) add("Aria2c")
         }
         return if (components.isEmpty()) {
             "yt-dlp $ver"
@@ -470,14 +256,13 @@ object YtDlpEngine {
     @JvmStatic
     fun update(context: Context, channelName: String): String {
         val appContext = context.applicationContext
-        initIfNeeded(appContext)
         val apiUrl = when (channelName.uppercase()) {
-            "NIGHTLY" -> YoutubeDL.UpdateChannel.NIGHTLY.apiUrl
-            "MASTER" -> YoutubeDL.UpdateChannel.MASTER.apiUrl
-            else -> YoutubeDL.UpdateChannel.STABLE.apiUrl
+            "NIGHTLY" -> NIGHTLY_API
+            "MASTER" -> MASTER_API
+            else -> STABLE_API
         }
 
-        val currentVer = readInstalledVersionInternal(appContext)
+        val currentVer = getVersion(appContext)
         emitProgress(
             YtDlpPhase.CHECKING_UPDATE,
             0,
@@ -501,9 +286,8 @@ object YtDlpEngine {
             }
 
             val newTag = json.getString("tag_name", "").trim()
-            val releaseName = json.getString("name", "").trim().ifEmpty { newTag }
             if (newTag.isNotEmpty() && newTag == currentVer) {
-                val summary = buildRuntimeSummaryInternal(appContext)
+                val summary = getRuntimeSummary(appContext)
                 emitProgress(
                     YtDlpPhase.READY,
                     100,
@@ -521,7 +305,7 @@ object YtDlpEngine {
             if (assets != null) {
                 for (i in 0 until assets.size) {
                     val a = assets.getObject(i, null) ?: continue
-                    if (a.getString("name", "") == YoutubeDL.ytdlpBin) {
+                    if (a.getString("name", "") == "yt-dlp") {
                         downloadUrl = a.getString("browser_download_url", "")
                         assetSize = a.getLong("size", 0L)
                         break
@@ -532,7 +316,7 @@ object YtDlpEngine {
                 throw IllegalStateException("No yt-dlp asset in release $newTag")
             }
 
-            val targetFile = getYtDlpBinaryFile(appContext)
+            val targetFile = getUpdatedYtDlpFile(appContext)
             targetFile.parentFile?.mkdirs()
             val tempFile = File(appContext.cacheDir, "yt-dlp-update.tmp")
             tempFile.delete()
@@ -584,9 +368,8 @@ object YtDlpEngine {
                 tempFile.copyTo(targetFile, overwrite = true)
                 tempFile.delete()
             }
-            persistDlpVersion(appContext, parsedVersion, releaseName)
 
-            val summary = buildRuntimeSummaryInternal(appContext)
+            val summary = getRuntimeSummary(appContext)
             emitProgress(
                 YtDlpPhase.READY,
                 100,
@@ -597,7 +380,7 @@ object YtDlpEngine {
             )
             return "Updated yt-dlp to $parsedVersion"
         } catch (t: Throwable) {
-            val summary = buildRuntimeSummaryInternal(appContext)
+            val summary = getRuntimeSummary(appContext)
             emitProgress(
                 YtDlpPhase.READY,
                 100,
@@ -610,6 +393,84 @@ object YtDlpEngine {
         }
     }
 
+    private fun executeYtDlp(
+        appContext: Context,
+        extraArgs: List<String>,
+        timeoutSec: Long = 90L
+    ): String {
+        val nativeDir = File(appContext.applicationInfo.nativeLibraryDir)
+        val pythonBin = File(nativeDir, "libpython.so")
+        val bootScript = File(nativeDir, "libytdlp_boot.so")
+        val stdlibZip = File(nativeDir, "libpython_stdlib.zip.so")
+        val caCert = File(nativeDir, "libpython_cacert.so")
+        val qjsBin = File(nativeDir, "libqjs.so")
+        val ytdlpScript = resolveYtDlpScript(appContext)
+
+        if (!pythonBin.exists() || !bootScript.exists() || !stdlibZip.exists() ||
+            !ytdlpScript.exists()
+        ) {
+            throw IllegalStateException("Bundled Python/yt-dlp runtime missing in nativeLibraryDir")
+        }
+
+        val cmd = ArrayList<String>(12 + extraArgs.size)
+        cmd.add(pythonBin.absolutePath)
+        cmd.add("-S")
+        cmd.add(bootScript.absolutePath)
+        cmd.add(ytdlpScript.absolutePath)
+        cmd.add("--no-cache-dir")
+        cmd.add("--no-warnings")
+        if (qjsBin.exists()) {
+            cmd.add("--js-runtimes")
+            cmd.add("quickjs:${qjsBin.absolutePath}")
+        }
+        cmd.addAll(extraArgs)
+
+        val pb = ProcessBuilder(cmd)
+        val env = pb.environment()
+        env["LD_LIBRARY_PATH"] = nativeDir.absolutePath
+        env["PYTHONPATH"] = stdlibZip.absolutePath
+        if (caCert.exists()) {
+            env["SSL_CERT_FILE"] = caCert.absolutePath
+        }
+        env["PYTHONUTF8"] = "1"
+        env["PYTHONNOUSERSITE"] = "1"
+        val tmpPath = appContext.cacheDir.absolutePath
+        env["HOME"] = tmpPath
+        env["TMPDIR"] = tmpPath
+        val existingPath = System.getenv("PATH")
+        env["PATH"] = if (existingPath.isNullOrBlank()) {
+            nativeDir.absolutePath
+        } else {
+            "$existingPath:${nativeDir.absolutePath}"
+        }
+
+        val proc = pb.start()
+        val errBuf = StringBuilder()
+        val errThread = Thread({
+            runCatching {
+                proc.errorStream.bufferedReader(Charsets.UTF_8).use { reader ->
+                    errBuf.append(reader.readText())
+                }
+            }
+        }, "euphrates-ytdlp-err").apply { isDaemon = true }
+        errThread.start()
+
+        val stdout = proc.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val finished = proc.waitFor(timeoutSec, TimeUnit.SECONDS)
+        if (!finished) {
+            proc.destroyForcibly()
+            errThread.join(1000L)
+            throw IllegalStateException("yt-dlp timed out after ${timeoutSec}s")
+        }
+        errThread.join(2000L)
+        val exitCode = proc.exitValue()
+        if (exitCode != 0) {
+            val errMsg = errBuf.toString().trim().ifEmpty { "Unknown error" }
+            throw IllegalStateException("yt-dlp exit $exitCode: ${errMsg.take(400)}")
+        }
+        return stdout
+    }
+
     fun extractFlatPlaylist(
         context: Context,
         url: String,
@@ -617,15 +478,19 @@ object YtDlpEngine {
         limit: Int = 25
     ): List<PlatformSearchItem> {
         val appContext = context.applicationContext
-        initIfNeeded(appContext)
-        val req = YoutubeDLRequest(url)
-            .addOption("--flat-playlist")
-            .addOption("--dump-single-json")
-            .addOption("--no-warnings")
-            .addOption("--playlist-end", limit.toString())
-        applyProxyOption(appContext, req)
-        val resp = runCatching { YoutubeDL.getInstance().execute(req) }.getOrNull() ?: return emptyList()
-        val out = resp.out?.trim().orEmpty()
+        val args = ArrayList<String>(8)
+        args.add("--flat-playlist")
+        args.add("--dump-single-json")
+        args.add("--playlist-end")
+        args.add(limit.toString())
+        buildProxyArg(appContext)?.let { proxy ->
+            args.add("--proxy")
+            args.add(proxy)
+        }
+        args.add(url)
+
+        val out = runCatching { executeYtDlp(appContext, args, 60L) }
+            .getOrNull()?.trim().orEmpty()
         if (out.isEmpty()) return emptyList()
 
         return runCatching {
@@ -668,84 +533,142 @@ object YtDlpEngine {
 
     fun extractMediaData(context: Context, url: String, cookiesFile: File?): YtDlpMediaData {
         val appContext = context.applicationContext
-        initIfNeeded(appContext)
-        val req = YoutubeDLRequest(url)
-            .addOption("--no-playlist")
-            .addOption("--no-warnings")
-            .addOption("--skip-download")
+        val args = ArrayList<String>(10)
+        args.add("--no-playlist")
+        args.add("--skip-download")
+        args.add("--dump-single-json")
         if (cookiesFile != null && cookiesFile.exists() && cookiesFile.length() > 0L) {
-            req.addOption("--cookies", cookiesFile.absolutePath)
+            args.add("--cookies")
+            args.add(cookiesFile.absolutePath)
         }
-        applyProxyOption(appContext, req)
-        val info = YoutubeDL.getInstance().getInfo(req)
-        return fromVideoInfo(url, info)
+        buildProxyArg(appContext)?.let { proxy ->
+            args.add("--proxy")
+            args.add(proxy)
+        }
+        args.add(url)
+
+        val out = executeYtDlp(appContext, args, 90L)
+        return parseMediaJson(url, out)
     }
 
-    private fun applyProxyOption(appContext: Context, req: YoutubeDLRequest) {
-        val proxyUrl = buildProxyUrl(
+    private fun buildProxyArg(appContext: Context): String? {
+        return buildProxyUrl(
             EuphratesPrefs.getProxyType(appContext),
             EuphratesPrefs.getProxyHost(appContext),
             EuphratesPrefs.getProxyPort(appContext)
         )
-        if (proxyUrl != null) {
-            req.addOption("--proxy", proxyUrl)
-        }
     }
 
-    internal fun fromVideoInfo(requestUrl: String, info: VideoInfo): YtDlpMediaData {
-        val rawFormats = buildList {
-            info.formats?.let { addAll(it) }
-            if (isEmpty()) {
-                info.requestedFormats?.let { addAll(it) }
+    internal fun parseMediaJson(requestUrl: String, jsonText: String): YtDlpMediaData {
+        val root = JsonParser.`object`().from(jsonText)
+        val rawFormats = root.getArray("formats", null)
+            ?: root.getArray("requested_formats", null)
+        val formats = ArrayList<YtDlpFormatData>()
+        if (rawFormats != null) {
+            for (i in 0 until rawFormats.size) {
+                val obj = rawFormats.getObject(i, null) ?: continue
+                toFormatData(obj)?.let(formats::add)
             }
         }
-        val formats = rawFormats.mapNotNull { fmt -> toFormatData(fmt) }
-        val thumbs = info.thumbnails?.mapNotNull { it.url }?.filter { it.isNotBlank() }.orEmpty()
-            .ifEmpty { listOfNotNull(info.thumbnail?.takeIf { it.isNotBlank() }) }
+
+        val thumbs = ArrayList<String>()
+        val thumbArr = root.getArray("thumbnails", null)
+        if (thumbArr != null) {
+            for (i in 0 until thumbArr.size) {
+                val tObj = thumbArr.getObject(i, null) ?: continue
+                val tUrl = tObj.getString("url", "").trim()
+                if (tUrl.isNotEmpty()) thumbs.add(tUrl)
+            }
+        }
+        if (thumbs.isEmpty()) {
+            root.getString("thumbnail", "").trim().takeIf { it.isNotEmpty() }?.let(thumbs::add)
+        }
+
+        val tags = ArrayList<String>()
+        val tagsArr = root.getArray("tags", null)
+        if (tagsArr != null) {
+            for (i in 0 until tagsArr.size) {
+                tagsArr.getString(i, "").trim().takeIf { it.isNotEmpty() }?.let(tags::add)
+            }
+        }
+
+        val categoriesArr = root.getArray("categories", null)
+        val category = if (categoriesArr != null && categoriesArr.size > 0) {
+            categoriesArr.getString(0, "").trim()
+        } else {
+            ""
+        }
 
         return YtDlpMediaData(
-            id = info.id ?: requestUrl.hashCode().toString(),
-            title = info.fulltitle ?: info.title ?: requestUrl,
-            webpageUrl = info.webpageUrl ?: requestUrl,
-            durationSec = info.duration.toLong(),
-            description = info.description.orEmpty(),
-            uploader = info.uploader ?: info.extractorKey ?: "yt-dlp",
-            uploaderUrl = info.uploaderId.orEmpty(),
-            viewCount = info.viewCount?.toLongOrNull() ?: -1L,
-            likeCount = info.likeCount?.toLongOrNull() ?: -1L,
-            dislikeCount = info.dislikeCount?.toLongOrNull() ?: -1L,
-            manifestUrl = info.manifestUrl.orEmpty(),
-            directUrl = info.url.orEmpty(),
-            directExt = info.ext.orEmpty(),
+            id = root.getString("id", "").ifBlank { requestUrl.hashCode().toString() },
+            title = root.getString("fulltitle", "")
+                .ifBlank { root.getString("title", "") }
+                .ifBlank { requestUrl },
+            webpageUrl = root.getString("webpage_url", "").ifBlank { requestUrl },
+            durationSec = readLong(root, "duration", -1L),
+            description = root.getString("description", ""),
+            uploader = root.getString("uploader", "")
+                .ifBlank { root.getString("channel", "") }
+                .ifBlank { root.getString("extractor_key", "yt-dlp") },
+            uploaderUrl = root.getString("uploader_url", "")
+                .ifBlank { root.getString("channel_url", "") }
+                .ifBlank { root.getString("uploader_id", "") },
+            viewCount = readLong(root, "view_count", -1L),
+            likeCount = readLong(root, "like_count", -1L),
+            dislikeCount = readLong(root, "dislike_count", -1L),
+            manifestUrl = root.getString("manifest_url", ""),
+            directUrl = root.getString("url", ""),
+            directExt = root.getString("ext", ""),
             thumbnailUrls = thumbs,
-            tags = info.tags?.toList().orEmpty(),
-            category = info.categories?.firstOrNull().orEmpty(),
-            licence = info.license.orEmpty(),
+            tags = tags,
+            category = category,
+            licence = root.getString("license", ""),
+            isLive = root.getBoolean("is_live", false),
             formats = formats
         )
     }
 
-    private fun toFormatData(fmt: VideoFormat): YtDlpFormatData? {
-        val url = fmt.url?.takeIf { it.isNotBlank() } ?: fmt.manifestUrl?.takeIf { it.isNotBlank() }
-            ?: return null
-        val resLabel = if (fmt.height > 0) {
-            "${fmt.height}p"
+    private fun toFormatData(fmt: JsonObject): YtDlpFormatData? {
+        val url = fmt.getString("url", "").trim()
+            .ifBlank { fmt.getString("manifest_url", "").trim() }
+        if (url.isEmpty()) return null
+        val height = readInt(fmt, "height", 0)
+        val resLabel = if (height > 0) {
+            "${height}p"
         } else {
-            fmt.formatNote ?: fmt.format ?: ""
+            fmt.getString("format_note", "").ifBlank { fmt.getString("format", "") }
         }
         return YtDlpFormatData(
-            formatId = fmt.formatId ?: "unknown",
+            formatId = fmt.getString("format_id", "unknown"),
             url = url,
-            manifestUrl = fmt.manifestUrl,
-            ext = fmt.ext.orEmpty(),
-            vcodec = fmt.vcodec.orEmpty(),
-            acodec = fmt.acodec.orEmpty(),
-            width = fmt.width,
-            height = fmt.height,
-            fps = fmt.fps,
-            abr = fmt.abr,
-            tbr = fmt.tbr,
+            manifestUrl = fmt.getString("manifest_url", "").takeIf { it.isNotBlank() },
+            ext = fmt.getString("ext", ""),
+            vcodec = fmt.getString("vcodec", ""),
+            acodec = fmt.getString("acodec", ""),
+            width = readInt(fmt, "width", 0),
+            height = height,
+            fps = readInt(fmt, "fps", 0),
+            abr = readInt(fmt, "abr", 0),
+            tbr = readInt(fmt, "tbr", 0),
             resolution = resLabel
         )
+    }
+
+    private fun readLong(obj: JsonObject, key: String, fallback: Long): Long {
+        val raw = obj[key] ?: return fallback
+        return when (raw) {
+            is Number -> raw.toLong()
+            is String -> raw.trim().toLongOrNull() ?: fallback
+            else -> fallback
+        }
+    }
+
+    private fun readInt(obj: JsonObject, key: String, fallback: Int): Int {
+        val raw = obj[key] ?: return fallback
+        return when (raw) {
+            is Number -> raw.toInt()
+            is String -> raw.trim().toIntOrNull() ?: raw.trim().toDoubleOrNull()?.toInt() ?: fallback
+            else -> fallback
+        }
     }
 }

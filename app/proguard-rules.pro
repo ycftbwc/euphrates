@@ -58,19 +58,11 @@
 # See https://github.com/TeamNewPipe/NewPipe/issues/13508
 -keep class org.ocpsoft.prettytime.i18n.Resources* { *; }
 
-## [Euphrates] Keep classes for yt-dlp fallback, Jackson, Conscrypt, and Euphrates modules
+## [Euphrates] Keep classes for Euphrates modules, Conscrypt, and Info.name reflection
 -keep class org.schabi.newpipe.euphrates.** { *; }
--keep class com.yausername.youtubedl_android.** { *; }
--keep class com.yausername.youtubedl_common.** { *; }
--keep class com.yausername.ffmpeg.** { *; }
--keep class com.yausername.aria2c.** { *; }
--keep class com.fasterxml.jackson.** { *; }
 -keep class org.conscrypt.** { *; }
 -keepclassmembers class org.schabi.newpipe.extractor.Info {
     private final java.lang.String name;
 }
--dontwarn com.fasterxml.jackson.**
--dontwarn org.apache.commons.**
 -dontwarn org.conscrypt.**
--dontwarn java.beans.**
 -dontwarn javax.naming.**
