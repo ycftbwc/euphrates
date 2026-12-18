@@ -436,6 +436,9 @@ public final class ThemeHelper {
             case "LightTheme.Rumble" -> R.style.LightTheme_Rumble;
             case "DarkTheme.Rumble" -> R.style.DarkTheme_Rumble;
             case "BlackTheme.Rumble" -> R.style.BlackTheme_Rumble;
+            case "LightTheme.Odysee" -> R.style.LightTheme_Odysee;
+            case "DarkTheme.Odysee" -> R.style.DarkTheme_Odysee;
+            case "BlackTheme.Odysee" -> R.style.BlackTheme_Odysee;
             default -> baseTheme;
         };
     }

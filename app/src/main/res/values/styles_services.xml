@@ -133,4 +133,23 @@
         <item name="colorAccent">@color/light_rumble_primary_color</item>
     </style>
 
+    <!-- [Euphrates] Odysee -->
+    <style name="LightTheme.Odysee" parent="LightTheme" tools:keep="@style/LightTheme_Odysee">
+        <item name="colorPrimary">@color/light_odysee_primary_color</item>
+        <item name="colorPrimaryDark">@color/dark_odysee_primary_color</item>
+        <item name="colorAccent">@color/light_odysee_primary_color</item>
+    </style>
+
+    <style name="DarkTheme.Odysee" parent="DarkTheme" tools:keep="@style/DarkTheme_Odysee">
+        <item name="colorPrimary">@color/dark_odysee_primary_color</item>
+        <item name="colorPrimaryDark">@color/dark_odysee_primary_color</item>
+        <item name="colorAccent">@color/light_odysee_primary_color</item>
+    </style>
+
+    <style name="BlackTheme.Odysee" parent="BlackTheme" tools:keep="@style/BlackTheme_Odysee">
+        <item name="colorPrimary">@color/dark_odysee_primary_color</item>
+        <item name="colorPrimaryDark">@color/dark_odysee_primary_color</item>
+        <item name="colorAccent">@color/light_odysee_primary_color</item>
+    </style>
+
 </resources>

@@ -11,6 +11,7 @@ import org.schabi.newpipe.euphrates.auth.YouTubeAuthManager
 import org.schabi.newpipe.euphrates.dearrow.DeArrowClient
 import org.schabi.newpipe.euphrates.platforms.BitChuteRumbleClient
 import org.schabi.newpipe.euphrates.platforms.EuphratesServices
+import org.schabi.newpipe.euphrates.platforms.OdyseeClient
 import org.schabi.newpipe.euphrates.platforms.YtDlpUrlHelper
 import org.schabi.newpipe.euphrates.settings.EuphratesPrefs
 import org.schabi.newpipe.extractor.stream.StreamInfo
@@ -75,6 +76,11 @@ object YtDlpFallbackExtractor {
             serviceId == EuphratesServices.RUMBLE_ID ||
                 url.contains("rumble.com", ignoreCase = true) ->
                 runCatching { BitChuteRumbleClient.extractRumbleStream(url) }.getOrNull()
+
+            serviceId == EuphratesServices.ODYSEE_ID ||
+                url.contains("odysee.com", ignoreCase = true) ||
+                url.contains("lbry.tv", ignoreCase = true) ->
+                runCatching { OdyseeClient.extractStream(url) }.getOrNull()
 
             else -> null
         }

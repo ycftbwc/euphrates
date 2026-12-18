@@ -22,7 +22,8 @@ import org.schabi.newpipe.euphrates.ytdlp.YtDlpMediaData
 
 enum class ExternalPlatform(val label: String) {
     BITCHUTE("BitChute"),
-    RUMBLE("Rumble")
+    RUMBLE("Rumble"),
+    ODYSEE("Odysee")
 }
 
 data class PlatformSearchItem(
@@ -150,6 +151,7 @@ object BitChuteRumbleClient {
         return when (platform) {
             ExternalPlatform.BITCHUTE -> searchBitChutePage(trimmed, pageToken?.toIntOrNull() ?: 0)
             ExternalPlatform.RUMBLE -> searchRumblePage(trimmed, pageToken)
+            ExternalPlatform.ODYSEE -> OdyseeClient.searchPage(trimmed, pageToken)
         }
     }
 
@@ -161,6 +163,7 @@ object BitChuteRumbleClient {
         return when (platform) {
             ExternalPlatform.BITCHUTE -> fetchBitChuteTrendingPage(pageToken?.toIntOrNull() ?: 0)
             ExternalPlatform.RUMBLE -> fetchRumbleTrendingPage(pageToken)
+            ExternalPlatform.ODYSEE -> OdyseeClient.fetchTrendingPage(pageToken)
         }
     }
 
@@ -168,6 +171,7 @@ object BitChuteRumbleClient {
         return when (platform) {
             ExternalPlatform.BITCHUTE -> fetchBitChuteChannel(channelUrl)
             ExternalPlatform.RUMBLE -> fetchRumbleChannel(channelUrl)
+            ExternalPlatform.ODYSEE -> OdyseeClient.fetchChannel(channelUrl)
         }
     }
 
@@ -179,6 +183,7 @@ object BitChuteRumbleClient {
         return when (platform) {
             ExternalPlatform.BITCHUTE -> fetchBitChuteChannelVideos(channelUrl, pageToken)
             ExternalPlatform.RUMBLE -> fetchRumbleChannelVideos(channelUrl, pageToken)
+            ExternalPlatform.ODYSEE -> OdyseeClient.fetchChannelVideos(channelUrl, pageToken)
         }
     }
 
@@ -969,7 +974,8 @@ object BitChuteRumbleClient {
         )?.absUrl("href")?.trim().orEmpty()
         if (directNext.isNotEmpty()) return directNext
 
-        val currentPage = PAGE_PARAM_REGEX.find(currentUrl)?.groupValues?.getOrNull(1)?.toIntOrNull()
+        val currentPage = PAGE_PARAM_REGEX.find(currentUrl)
+            ?.groupValues?.getOrNull(1)?.toIntOrNull()
             ?: 1
         val nextPage = currentPage + 1
         val targetParam = "page=$nextPage"

@@ -4,4 +4,6 @@
     <color name="dark_bitchute_primary_color">#C62828</color>
     <color name="light_rumble_primary_color">#85C742</color>
     <color name="dark_rumble_primary_color">#558B2F</color>
+    <color name="light_odysee_primary_color">#EF1970</color>
+    <color name="dark_odysee_primary_color">#C2185B</color>
 </resources>

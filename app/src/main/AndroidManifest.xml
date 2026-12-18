@@ -418,6 +418,10 @@
                 <data android:host="www.bitchute.com" />
                 <data android:host="rumble.com" />
                 <data android:host="www.rumble.com" />
+                <data android:host="odysee.com" />
+                <data android:host="www.odysee.com" />
+                <data android:host="lbry.tv" />
+                <data android:host="www.lbry.tv" />
                 <data android:host="bilibili.com" />
                 <data android:host="www.bilibili.com" />
                 <data android:host="b23.tv" />

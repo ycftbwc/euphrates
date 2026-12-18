@@ -3,6 +3,9 @@ package org.schabi.newpipe.euphrates.platforms
 import java.net.URI
 import java.net.URLDecoder
 import java.net.URLEncoder
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
 import java.util.EnumSet
 import org.schabi.newpipe.extractor.Image
 import org.schabi.newpipe.extractor.InfoItem
@@ -17,6 +20,7 @@ import org.schabi.newpipe.extractor.channel.ChannelExtractor
 import org.schabi.newpipe.extractor.channel.tabs.ChannelTabExtractor
 import org.schabi.newpipe.extractor.channel.tabs.ChannelTabs
 import org.schabi.newpipe.extractor.comments.CommentsExtractor
+import org.schabi.newpipe.extractor.comments.CommentsInfoItem
 import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.exceptions.ExtractionException
 import org.schabi.newpipe.extractor.kiosk.KioskExtractor
@@ -27,8 +31,10 @@ import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler
 import org.schabi.newpipe.extractor.linkhandler.ListLinkHandlerFactory
 import org.schabi.newpipe.extractor.linkhandler.SearchQueryHandler
 import org.schabi.newpipe.extractor.linkhandler.SearchQueryHandlerFactory
+import org.schabi.newpipe.extractor.localization.DateWrapper
 import org.schabi.newpipe.extractor.playlist.PlaylistExtractor
 import org.schabi.newpipe.extractor.search.SearchExtractor
+import org.schabi.newpipe.extractor.stream.Description
 import org.schabi.newpipe.extractor.stream.StreamExtractor
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.StreamType
@@ -38,6 +44,7 @@ import org.schabi.newpipe.extractor.suggestion.SuggestionExtractor
 object EuphratesServices {
     const val BITCHUTE_ID = 5
     const val RUMBLE_ID = 6
+    const val ODYSEE_ID = 7
 
     @JvmField
     val BitChute: StreamingService = YtDlpBackedService(
@@ -61,7 +68,21 @@ object EuphratesServices {
         )
     )
 
-    private val customServices = listOf(BitChute, Rumble)
+    @JvmField
+    val Odysee: StreamingService = YtDlpBackedService(
+        serviceId = ODYSEE_ID,
+        name = "Odysee",
+        baseUrl = "https://odysee.com",
+        platform = ExternalPlatform.ODYSEE,
+        capabilities = EnumSet.of(
+            MediaCapability.AUDIO,
+            MediaCapability.VIDEO,
+            MediaCapability.LIVE,
+            MediaCapability.COMMENTS
+        )
+    )
+
+    private val customServices = listOf(BitChute, Rumble, Odysee)
 
     @JvmStatic
     fun getAllServices(): List<StreamingService> {
@@ -70,7 +91,7 @@ object EuphratesServices {
 
     @JvmStatic
     fun isCustomService(serviceId: Int): Boolean {
-        return serviceId == BITCHUTE_ID || serviceId == RUMBLE_ID
+        return serviceId == BITCHUTE_ID || serviceId == RUMBLE_ID || serviceId == ODYSEE_ID
     }
 
     @JvmStatic
@@ -101,6 +122,13 @@ object EuphratesServices {
     }
 }
 
+private fun isOdyseeHost(host: String): Boolean {
+    return host == "odysee.com" ||
+        host.endsWith(".odysee.com") ||
+        host == "lbry.tv" ||
+        host.endsWith(".lbry.tv")
+}
+
 private class UnsupportedListLinkHandlerFactory : ListLinkHandlerFactory() {
     override fun getId(url: String): String = ""
 
@@ -120,32 +148,40 @@ private class YtDlpStreamLinkHandlerFactory(
 
     override fun getUrl(id: String): String {
         if (id.startsWith("http://") || id.startsWith("https://")) return id
+        if (id.startsWith("lbry://", ignoreCase = true)) {
+            return OdyseeClient.lbryUrlToOdyseeUrl(id)
+        }
         return when (platform) {
             ExternalPlatform.BITCHUTE -> "https://www.bitchute.com/video/$id/"
             ExternalPlatform.RUMBLE -> "https://rumble.com/$id"
+            ExternalPlatform.ODYSEE -> "https://odysee.com/${id.trimStart('/')}"
         }
     }
 
     override fun onAcceptUrl(url: String): Boolean {
         val uri = runCatching { URI(url) }.getOrNull() ?: return false
         val host = uri.host?.lowercase().orEmpty()
-        val path = uri.path?.lowercase().orEmpty()
+        val path = uri.path.orEmpty()
+        val lowerPath = path.lowercase()
         return when (platform) {
             ExternalPlatform.BITCHUTE ->
                 (host == "bitchute.com" || host.endsWith(".bitchute.com")) &&
-                    path.startsWith("/video/")
+                    lowerPath.startsWith("/video/")
 
             ExternalPlatform.RUMBLE ->
                 (host == "rumble.com" || host.endsWith(".rumble.com")) &&
-                    path.length > 1 &&
-                    !path.startsWith("/trending") &&
-                    !path.startsWith("/search") &&
-                    !path.startsWith("/videos") &&
-                    !path.startsWith("/c/") &&
-                    !path.startsWith("/user/") &&
-                    !path.startsWith("/playlists") &&
-                    !path.startsWith("/browse") &&
-                    !path.startsWith("/category")
+                    lowerPath.length > 1 &&
+                    !lowerPath.startsWith("/trending") &&
+                    !lowerPath.startsWith("/search") &&
+                    !lowerPath.startsWith("/videos") &&
+                    !lowerPath.startsWith("/c/") &&
+                    !lowerPath.startsWith("/user/") &&
+                    !lowerPath.startsWith("/playlists") &&
+                    !lowerPath.startsWith("/browse") &&
+                    !lowerPath.startsWith("/category")
+
+            ExternalPlatform.ODYSEE ->
+                isOdyseeHost(host) && OdyseeClient.isOdyseeStreamPath(path)
         }
     }
 }
@@ -170,6 +206,8 @@ private class YtDlpChannelLinkHandlerFactory(
                     path
                 }
             }
+
+            ExternalPlatform.ODYSEE -> path.substringBefore('/').trim()
         }
     }
 
@@ -186,6 +224,9 @@ private class YtDlpChannelLinkHandlerFactory(
                 trimmed
             }
         }
+        if (trimmed.startsWith("lbry://", ignoreCase = true)) {
+            return OdyseeClient.lbryUrlToOdyseeUrl(trimmed)
+        }
         return when (platform) {
             ExternalPlatform.BITCHUTE -> {
                 val cleanId = trimmed.removePrefix("channel/").trim('/')
@@ -196,28 +237,40 @@ private class YtDlpChannelLinkHandlerFactory(
                 val cleanId = trimmed.trimStart('/')
                 "https://rumble.com/$cleanId"
             }
+
+            ExternalPlatform.ODYSEE -> {
+                val cleanId = trimmed.trim('/')
+                "https://odysee.com/$cleanId"
+            }
         }
     }
 
     override fun onAcceptUrl(url: String): Boolean {
         val uri = runCatching { URI(url) }.getOrNull() ?: return false
         val host = uri.host?.lowercase().orEmpty()
-        val path = uri.path?.lowercase().orEmpty()
+        val path = uri.path.orEmpty()
+        val lowerPath = path.lowercase()
         return when (platform) {
             ExternalPlatform.BITCHUTE ->
                 (host == "bitchute.com" || host.endsWith(".bitchute.com")) &&
-                    path.startsWith("/channel/") &&
-                    path.removePrefix("/channel/").trim('/').isNotEmpty()
+                    lowerPath.startsWith("/channel/") &&
+                    lowerPath.removePrefix("/channel/").trim('/').isNotEmpty()
 
             ExternalPlatform.RUMBLE ->
                 (host == "rumble.com" || host.endsWith(".rumble.com")) &&
                     (
-                        (path.startsWith("/c/") && path.removePrefix("/c/").trim('/').isNotEmpty()) ||
+                        (
+                            lowerPath.startsWith("/c/") &&
+                                lowerPath.removePrefix("/c/").trim('/').isNotEmpty()
+                            ) ||
                             (
-                                path.startsWith("/user/") &&
-                                    path.removePrefix("/user/").trim('/').isNotEmpty()
+                                lowerPath.startsWith("/user/") &&
+                                    lowerPath.removePrefix("/user/").trim('/').isNotEmpty()
                                 )
                         )
+
+            ExternalPlatform.ODYSEE ->
+                isOdyseeHost(host) && OdyseeClient.isOdyseeChannelPath(path)
         }
     }
 }
@@ -238,6 +291,20 @@ private class YtDlpChannelTabLinkHandlerFactory(
     override fun getAvailableContentFilter(): Array<String> = arrayOf(ChannelTabs.VIDEOS)
 }
 
+private class OdyseeCommentsLinkHandlerFactory(
+    private val streamLH: YtDlpStreamLinkHandlerFactory
+) : ListLinkHandlerFactory() {
+    override fun getId(url: String): String = url
+
+    override fun getUrl(
+        id: String,
+        contentFilter: List<String>,
+        sortFilter: String
+    ): String = streamLH.getUrl(id)
+
+    override fun onAcceptUrl(url: String): Boolean = streamLH.onAcceptUrl(url)
+}
+
 private class YtDlpSearchQueryHandlerFactory(
     private val platform: ExternalPlatform
 ) : SearchQueryHandlerFactory() {
@@ -250,6 +317,7 @@ private class YtDlpSearchQueryHandlerFactory(
         return when (platform) {
             ExternalPlatform.BITCHUTE -> "https://www.bitchute.com/search/?query=$encoded"
             ExternalPlatform.RUMBLE -> "https://rumble.com/search/video?q=$encoded"
+            ExternalPlatform.ODYSEE -> "https://odysee.com/\$/search?q=$encoded"
         }
     }
 
@@ -370,6 +438,37 @@ private class YtDlpChannelTabExtractor(
     }
 }
 
+private class OdyseeCommentsExtractor(
+    service: StreamingService,
+    linkHandler: ListLinkHandler
+) : CommentsExtractor(service, linkHandler) {
+    private var initialPage: OdyseeCommentsPage = OdyseeCommentsPage(emptyList(), 0, null)
+
+    override fun onFetchPage(downloader: Downloader) {
+        initialPage = OdyseeClient.fetchCommentsPage(linkHandler.url, null)
+    }
+
+    override fun getCommentsCount(): Int {
+        assertPageFetched()
+        return initialPage.totalCount
+    }
+
+    override fun getInitialPage(): InfoItemsPage<CommentsInfoItem> {
+        assertPageFetched()
+        val items = initialPage.items.map { it.toCommentsInfoItem(serviceId, linkHandler.url) }
+        val next = initialPage.nextPageToken?.let { Page(it) }
+        return InfoItemsPage(items, next, emptyList())
+    }
+
+    override fun getPage(page: Page?): InfoItemsPage<CommentsInfoItem> {
+        val token = page?.url?.takeIf { it.isNotBlank() } ?: return InfoItemsPage.emptyPage()
+        val nextPageData = OdyseeClient.fetchCommentsPage(linkHandler.url, token)
+        val items = nextPageData.items.map { it.toCommentsInfoItem(serviceId, linkHandler.url) }
+        val next = nextPageData.nextPageToken?.let { Page(it) }
+        return InfoItemsPage(items, next, emptyList())
+    }
+}
+
 private class YtDlpSearchExtractor(
     service: StreamingService,
     linkHandler: SearchQueryHandler,
@@ -448,6 +547,29 @@ private fun toImages(url: String?): List<Image> {
     )
 }
 
+private fun OdyseeCommentItem.toCommentsInfoItem(
+    serviceId: Int,
+    streamUrl: String
+): CommentsInfoItem {
+    return CommentsInfoItem(serviceId, streamUrl, uploaderName).apply {
+        commentId = this@toCommentsInfoItem.commentId
+        commentText = Description.of(text, Description.Type.PLAIN_TEXT)
+        uploaderName = this@toCommentsInfoItem.uploaderName
+        if (this@toCommentsInfoItem.uploaderUrl.isNotBlank()) {
+            uploaderUrl = this@toCommentsInfoItem.uploaderUrl
+        }
+        if (timestampSec > 0L) {
+            uploadDate = DateWrapper(
+                OffsetDateTime.ofInstant(Instant.ofEpochSecond(timestampSec), ZoneOffset.UTC)
+            )
+        }
+        likeCount = CommentsInfoItem.NO_LIKE_COUNT
+        setPinned(this@toCommentsInfoItem.isPinned)
+        setChannelOwner(isCreator)
+        replyCount = CommentsInfoItem.UNKNOWN_REPLY_COUNT
+    }
+}
+
 private fun PlatformSearchItem.toStreamInfoItem(serviceId: Int): StreamInfoItem {
     val type = if (isLive) StreamType.LIVE_STREAM else StreamType.VIDEO_STREAM
     return StreamInfoItem(serviceId, url, title, type).apply {
@@ -481,6 +603,7 @@ private class YtDlpBackedService(
     private val channelTabLH = YtDlpChannelTabLinkHandlerFactory(channelLH)
     private val searchQH = YtDlpSearchQueryHandlerFactory(platform)
     private val kioskLH = YtDlpKioskLinkHandlerFactory(baseUrl)
+    private val commentsLH = OdyseeCommentsLinkHandlerFactory(streamLH)
     private val unsupportedLH = UnsupportedListLinkHandlerFactory()
 
     override fun getBaseUrl(): String = baseUrl
@@ -495,7 +618,9 @@ private class YtDlpBackedService(
 
     override fun getSearchQHFactory(): SearchQueryHandlerFactory = searchQH
 
-    override fun getCommentsLHFactory(): ListLinkHandlerFactory = unsupportedLH
+    override fun getCommentsLHFactory(): ListLinkHandlerFactory {
+        return if (platform == ExternalPlatform.ODYSEE) commentsLH else unsupportedLH
+    }
 
     override fun getSearchExtractor(queryHandler: SearchQueryHandler): SearchExtractor {
         return YtDlpSearchExtractor(this, queryHandler, platform)
@@ -540,6 +665,9 @@ private class YtDlpBackedService(
     }
 
     override fun getCommentsExtractor(linkHandler: ListLinkHandler): CommentsExtractor {
+        if (platform == ExternalPlatform.ODYSEE) {
+            return OdyseeCommentsExtractor(this, linkHandler)
+        }
         throw ExtractionException("Comments not supported for ${serviceInfo.name}")
     }
 }
