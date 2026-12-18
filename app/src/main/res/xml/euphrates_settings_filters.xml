@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:title="@string/euphrates_cat_filters">
+
+    <SwitchPreferenceCompat
+        android:key="euphrates_hide_shorts"
+        android:title="@string/euphrates_hide_shorts_title"
+        android:summary="@string/euphrates_hide_shorts_summary"
+        android:defaultValue="false"
+        app:iconSpaceReserved="false" />
+
+    <SwitchPreferenceCompat
+        android:key="euphrates_hide_paid"
+        android:title="@string/euphrates_hide_paid_title"
+        android:summary="@string/euphrates_hide_paid_summary"
+        android:defaultValue="false"
+        app:iconSpaceReserved="false" />
+
+    <EditTextPreference
+        android:key="euphrates_blocked_keywords"
+        android:title="@string/euphrates_blocked_keywords_title"
+        android:summary="@string/euphrates_blocked_keywords_summary"
+        app:iconSpaceReserved="false" />
+
+    <EditTextPreference
+        android:key="euphrates_blocked_channels"
+        android:title="@string/euphrates_blocked_channels_title"
+        android:summary="@string/euphrates_blocked_channels_summary"
+        app:iconSpaceReserved="false" />
+
+    <EditTextPreference
+        android:key="euphrates_comment_keywords"
+        android:title="@string/euphrates_comment_keywords_title"
+        android:summary="@string/euphrates_blocked_keywords_summary"
+        app:iconSpaceReserved="false" />
+
+    <EditTextPreference
+        android:key="euphrates_comment_min_likes"
+        android:title="@string/euphrates_comment_min_likes_title"
+        android:defaultValue="0"
+        app:useSimpleSummaryProvider="true"
+        app:iconSpaceReserved="false" />
+
+</PreferenceScreen>

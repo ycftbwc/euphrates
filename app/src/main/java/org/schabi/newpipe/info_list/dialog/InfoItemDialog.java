@@ -9,6 +9,7 @@ import android.os.Build;
 import android.util.Log;
 import android.view.View;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
@@ -20,6 +21,7 @@ import org.schabi.newpipe.R;
 import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.error.UserAction;
+import org.schabi.newpipe.euphrates.settings.EuphratesPrefs;
 import org.schabi.newpipe.extractor.InfoItem;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.extractor.stream.StreamType;
@@ -330,6 +332,18 @@ public final class InfoItemDialog {
             addPlayWithKodiEntryIfNeeded();
             addMarkAsWatchedEntryIfNeeded();
             addEntry(StreamDialogDefaultEntry.SHOW_CHANNEL_DETAILS);
+            // [Euphrates] Quick channel block action
+            entries.add(new StreamDialogEntry(R.string.euphrates_block_channel_action,
+                    (f, item) -> {
+                        final String ch = item.getUploaderName() != null
+                                ? item.getUploaderName() : item.getUploaderUrl();
+                        if (ch != null && !ch.isEmpty()) {
+                            EuphratesPrefs.addBlockedChannel(context, ch);
+                            Toast.makeText(context, context.getString(
+                                    R.string.euphrates_channel_blocked_toast, ch),
+                                    Toast.LENGTH_SHORT).show();
+                        }
+                    }));
             return this;
         }
 

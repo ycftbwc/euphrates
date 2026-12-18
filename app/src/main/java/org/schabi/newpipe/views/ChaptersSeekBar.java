@@ -15,6 +15,8 @@ import android.util.AttributeSet;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import org.schabi.newpipe.euphrates.sponsorblock.SponsorBlockSeekBarDrawer;
+import org.schabi.newpipe.euphrates.sponsorblock.SponsorBlockSegment;
 import org.schabi.newpipe.extractor.stream.StreamSegment;
 
 import java.util.Collections;
@@ -32,6 +34,7 @@ public final class ChaptersSeekBar extends FocusAwareSeekBar {
     private final Paint gapPaint = new Paint();
 
     @NonNull private List<StreamSegment> chapters = Collections.emptyList();
+    @NonNull private List<SponsorBlockSegment> sponsorSegments = Collections.emptyList();
     private long durationSeconds = 0;
 
     public ChaptersSeekBar(@NonNull final Context context) {
@@ -70,9 +73,19 @@ public final class ChaptersSeekBar extends FocusAwareSeekBar {
         invalidate();
     }
 
+    /**
+     * Stores SponsorBlock segments to render colored overlays on the seekbar.
+     *
+     * @param segments SponsorBlock segments for the current stream
+     */
+    public void setSponsorBlockSegments(@NonNull final List<SponsorBlockSegment> segments) {
+        sponsorSegments = segments;
+        invalidate();
+    }
+
     @Override
     protected void onDraw(@NonNull final Canvas canvas) {
-        if (chapters.isEmpty() || durationSeconds <= 0) {
+        if ((chapters.isEmpty() && sponsorSegments.isEmpty()) || durationSeconds <= 0) {
             super.onDraw(canvas);
             return;
         }
@@ -99,6 +112,10 @@ public final class ChaptersSeekBar extends FocusAwareSeekBar {
         }
 
         canvas.restoreToCount(sc);
+
+        // [Euphrates] Draw SponsorBlock segments over the track
+        SponsorBlockSeekBarDrawer.draw(canvas, sponsorSegments, durationSeconds,
+                getWidth(), getHeight(), paddingLeft, getPaddingRight(), density);
 
         // Redraw the thumb on top so it visually overlaps the gaps
         final Drawable thumb = getThumb();

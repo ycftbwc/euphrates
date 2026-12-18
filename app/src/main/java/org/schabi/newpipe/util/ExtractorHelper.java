@@ -32,8 +32,10 @@ import androidx.annotation.Nullable;
 import androidx.core.text.HtmlCompat;
 import androidx.preference.PreferenceManager;
 
+import org.schabi.newpipe.App;
 import org.schabi.newpipe.MainActivity;
 import org.schabi.newpipe.R;
+import org.schabi.newpipe.euphrates.ytdlp.YtDlpFallbackExtractor;
 import org.schabi.newpipe.extractor.Info;
 import org.schabi.newpipe.extractor.InfoItem;
 import org.schabi.newpipe.extractor.ListExtractor.InfoItemsPage;
@@ -114,8 +116,12 @@ public final class ExtractorHelper {
     public static Single<StreamInfo> getStreamInfo(final int serviceId, final String url,
                                                    final boolean forceLoad) {
         checkServiceId(serviceId);
+        // [Euphrates] Wrap with yt-dlp fallback / original title / DeArrow
+        final Single<StreamInfo> upstream = Single.fromCallable(
+                () -> StreamInfo.getInfo(NewPipe.getService(serviceId), url));
         return checkCache(forceLoad, serviceId, url, InfoCache.Type.STREAM,
-                Single.fromCallable(() -> StreamInfo.getInfo(NewPipe.getService(serviceId), url)));
+                YtDlpFallbackExtractor.wrapGetStreamInfo(
+                        App.getInstance(), serviceId, url, upstream));
     }
 
     public static Single<ChannelInfo> getChannelInfo(final int serviceId, final String url,

@@ -28,6 +28,7 @@ import com.livefront.bridge.Bridge;
 
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.databinding.DialogPlaybackParameterBinding;
+import org.schabi.newpipe.euphrates.settings.EuphratesPrefs;
 import org.schabi.newpipe.player.ui.VideoPlayerUi;
 import org.schabi.newpipe.util.SimpleOnSeekBarChangeListener;
 import org.schabi.newpipe.util.SliderStrategy;
@@ -96,6 +97,8 @@ public class PlaybackParameterDialog extends DialogFragment {
     boolean skipSilence = DEFAULT_SKIP_SILENCE;
 
     private DialogPlaybackParameterBinding binding;
+    private double maxSpeed = MAX_PITCH_OR_SPEED;
+    private SliderStrategy tempoStrategy = QUADRATIC_STRATEGY;
 
     public static PlaybackParameterDialog newInstance(
             final double playbackTempo,
@@ -175,14 +178,17 @@ public class PlaybackParameterDialog extends DialogFragment {
 
     private void initUI() {
         // Tempo
+        maxSpeed = EuphratesPrefs.getMaxPlaybackSpeed(requireContext());
+        tempoStrategy = new SliderStrategy.Quadratic(
+                MIN_PITCH_OR_SPEED, maxSpeed, 1.00f, 10_000);
         setText(binding.tempoMinimumText, PlayerHelper::formatSpeed, MIN_PITCH_OR_SPEED);
-        setText(binding.tempoMaximumText, PlayerHelper::formatSpeed, MAX_PITCH_OR_SPEED);
+        setText(binding.tempoMaximumText, PlayerHelper::formatSpeed, maxSpeed);
 
-        binding.tempoSeekbar.setMax(QUADRATIC_STRATEGY.progressOf(MAX_PITCH_OR_SPEED));
+        binding.tempoSeekbar.setMax(tempoStrategy.progressOf(maxSpeed));
         setAndUpdateTempo(tempo);
         binding.tempoSeekbar.setOnSeekBarChangeListener(
                 getTempoOrPitchSeekbarChangeListener(
-                        QUADRATIC_STRATEGY,
+                        tempoStrategy,
                         this::onTempoSliderUpdated));
 
         registerOnStepClickListener(
@@ -525,9 +531,9 @@ public class PlaybackParameterDialog extends DialogFragment {
     }
 
     private void setAndUpdateTempo(final double newTempo) {
-        this.tempo = MathUtils.clamp(newTempo, MIN_PITCH_OR_SPEED, MAX_PITCH_OR_SPEED);
+        this.tempo = MathUtils.clamp(newTempo, MIN_PITCH_OR_SPEED, maxSpeed);
 
-        binding.tempoSeekbar.setProgress(QUADRATIC_STRATEGY.progressOf(tempo));
+        binding.tempoSeekbar.setProgress(tempoStrategy.progressOf(tempo));
         setText(binding.tempoCurrentText, PlayerHelper::formatSpeed, tempo);
     }
 

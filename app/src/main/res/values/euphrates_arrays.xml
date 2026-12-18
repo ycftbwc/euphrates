@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="euphrates_sb_actions_entries">
+        <item>Auto-skip</item>
+        <item>Manual skip button</item>
+        <item>Highlight on seekbar only</item>
+        <item>Off</item>
+    </string-array>
+    <string-array name="euphrates_sb_actions_values">
+        <item>AUTO_SKIP</item>
+        <item>MANUAL_SKIP</item>
+        <item>HIGHLIGHT_ONLY</item>
+        <item>IGNORE</item>
+    </string-array>
+
+    <string-array name="euphrates_ytdlp_mode_entries">
+        <item>Automatic fallback (on NewPipe failure)</item>
+        <item>Always prefer yt-dlp for YouTube streams</item>
+        <item>Off (NewPipeExtractor only)</item>
+    </string-array>
+    <string-array name="euphrates_ytdlp_mode_values">
+        <item>AUTO</item>
+        <item>ALWAYS_YOUTUBE</item>
+        <item>OFF</item>
+    </string-array>
+
+    <string-array name="euphrates_ytdlp_channel_entries">
+        <item>Stable</item>
+        <item>Nightly</item>
+    </string-array>
+    <string-array name="euphrates_ytdlp_channel_values">
+        <item>STABLE</item>
+        <item>NIGHTLY</item>
+    </string-array>
+
+    <string-array name="euphrates_video_codec_entries">
+        <item>Auto (NewPipe default)</item>
+        <item>Prefer AV1 (when supported)</item>
+        <item>Prefer VP9 (when supported)</item>
+        <item>Prefer H.264 / AVC</item>
+    </string-array>
+    <string-array name="euphrates_video_codec_values">
+        <item>AUTO</item>
+        <item>AV1</item>
+        <item>VP9</item>
+        <item>H264</item>
+    </string-array>
+
+    <string-array name="euphrates_audio_codec_entries">
+        <item>Auto (NewPipe default)</item>
+        <item>Prefer Opus / WebM</item>
+        <item>Prefer AAC / M4A</item>
+    </string-array>
+    <string-array name="euphrates_audio_codec_values">
+        <item>AUTO</item>
+        <item>OPUS</item>
+        <item>M4A</item>
+    </string-array>
+
+    <string-array name="euphrates_max_speed_entries">
+        <item>2.0x</item>
+        <item>2.5x</item>
+        <item>3.0x (Default)</item>
+        <item>4.0x</item>
+        <item>5.0x</item>
+    </string-array>
+    <string-array name="euphrates_max_speed_values">
+        <item>2.0</item>
+        <item>2.5</item>
+        <item>3.0</item>
+        <item>4.0</item>
+        <item>5.0</item>
+    </string-array>
+
+    <string-array name="euphrates_long_press_speed_entries">
+        <item>1.5x</item>
+        <item>2.0x</item>
+        <item>2.5x</item>
+        <item>3.0x</item>
+    </string-array>
+    <string-array name="euphrates_long_press_speed_values">
+        <item>1.5</item>
+        <item>2.0</item>
+        <item>2.5</item>
+        <item>3.0</item>
+    </string-array>
+
+    <string-array name="euphrates_doh_entries">
+        <item>Off (System DNS)</item>
+        <item>Cloudflare (1.1.1.1)</item>
+        <item>Quad9 (9.9.9.9)</item>
+        <item>AdGuard DNS</item>
+        <item>Custom URL</item>
+    </string-array>
+    <string-array name="euphrates_doh_values">
+        <item>OFF</item>
+        <item>CLOUDFLARE</item>
+        <item>QUAD9</item>
+        <item>ADGUARD</item>
+        <item>CUSTOM</item>
+    </string-array>
+
+    <string-array name="euphrates_proxy_type_entries">
+        <item>None</item>
+        <item>HTTP</item>
+        <item>SOCKS5</item>
+    </string-array>
+    <string-array name="euphrates_proxy_type_values">
+        <item>NONE</item>
+        <item>HTTP</item>
+        <item>SOCKS</item>
+    </string-array>
+</resources>

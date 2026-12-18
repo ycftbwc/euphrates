@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:title="@string/euphrates_cat_backups">
+
+    <SwitchPreferenceCompat
+        android:key="euphrates_backup_enabled"
+        android:title="@string/euphrates_backup_enabled_title"
+        android:summary="@string/euphrates_backup_enabled_summary"
+        android:defaultValue="false"
+        app:iconSpaceReserved="false" />
+
+    <EditTextPreference
+        android:key="euphrates_backup_interval_days"
+        android:title="@string/euphrates_backup_interval_title"
+        android:defaultValue="7"
+        app:useSimpleSummaryProvider="true"
+        app:iconSpaceReserved="false" />
+
+    <EditTextPreference
+        android:key="euphrates_backup_retention"
+        android:title="@string/euphrates_backup_retention_title"
+        android:defaultValue="5"
+        app:useSimpleSummaryProvider="true"
+        app:iconSpaceReserved="false" />
+
+    <Preference
+        android:key="euphrates_pref_backup_folder"
+        android:title="@string/euphrates_backup_folder_title"
+        android:summary="@string/euphrates_backup_folder_unset"
+        app:iconSpaceReserved="false" />
+
+    <Preference
+        android:key="euphrates_pref_backup_now"
+        android:title="@string/euphrates_backup_now_title"
+        android:summary="@string/euphrates_backup_now_summary"
+        app:iconSpaceReserved="false" />
+
+</PreferenceScreen>

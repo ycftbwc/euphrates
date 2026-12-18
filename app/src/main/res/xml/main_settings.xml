@@ -4,6 +4,14 @@
     android:key="general_preferences"
     android:title="@string/settings">
 
+    <!-- [Euphrates] -->
+    <PreferenceScreen
+        android:fragment="org.schabi.newpipe.euphrates.settings.EuphratesSettingsFragment"
+        android:icon="@drawable/ic_settings"
+        android:summary="@string/euphrates_settings_summary"
+        android:title="@string/euphrates_settings_title"
+        app:iconSpaceReserved="false" />
+
     <PreferenceScreen
         android:fragment="org.schabi.newpipe.settings.VideoAudioSettingsFragment"
         android:icon="@drawable/ic_headset"

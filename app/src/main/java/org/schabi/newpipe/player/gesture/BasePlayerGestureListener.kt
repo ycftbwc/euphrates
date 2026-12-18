@@ -8,6 +8,8 @@ import android.view.MotionEvent
 import android.view.View
 import androidx.core.os.postDelayed
 import org.schabi.newpipe.databinding.PlayerBinding
+import org.schabi.newpipe.euphrates.playback.PlayerGestureEnhancer
+import org.schabi.newpipe.euphrates.ui.EuphratesPlayerUiHelper
 import org.schabi.newpipe.player.Player
 import org.schabi.newpipe.player.ui.VideoPlayerUi
 
@@ -23,10 +25,20 @@ abstract class BasePlayerGestureListener(
 
     protected val player: Player = playerUi.player
     protected val binding: PlayerBinding = playerUi.binding
+    protected val euphratesEnhancer: PlayerGestureEnhancer by lazy {
+        EuphratesPlayerUiHelper.getGestureEnhancer(playerUi)
+    }
 
     override fun onTouch(v: View, event: MotionEvent): Boolean {
+        if (euphratesEnhancer.onTouchEvent(event)) {
+            return true
+        }
         playerUi.gestureDetector.onTouchEvent(event)
         return false
+    }
+
+    override fun onLongPress(e: MotionEvent) {
+        euphratesEnhancer.onLongPress()
     }
 
     private fun onDoubleTap(

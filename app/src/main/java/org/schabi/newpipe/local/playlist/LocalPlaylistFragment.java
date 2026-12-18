@@ -48,6 +48,8 @@ import org.schabi.newpipe.databinding.LocalPlaylistHeaderBinding;
 import org.schabi.newpipe.databinding.PlaylistControlBinding;
 import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.UserAction;
+import org.schabi.newpipe.euphrates.playlist.PlaylistSortFilterHelper;
+import org.schabi.newpipe.euphrates.ui.EuphratesPlaylistUiHelper;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.fragments.MainFragment;
 import org.schabi.newpipe.fragments.list.playlist.PlaylistControlViewHolder;
@@ -102,6 +104,9 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
     private AtomicBoolean isLoadingComplete;
     /** Used to debounce saving playlist edits to disk. */
     private DebounceSaver debounceSaver;
+    // [Euphrates] Local playlist search & sort state
+    private final EuphratesPlaylistUiHelper.LocalPlaylistState euphratesState =
+            new EuphratesPlaylistUiHelper.LocalPlaylistState();
 
     /**
      * The pager adapter that the fragment is created from when it is used as frontpage, i.e.
@@ -282,6 +287,11 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         }
         super.onCreateOptionsMenu(menu, inflater);
         inflater.inflate(R.menu.menu_local_playlist, menu);
+        // [Euphrates] Search, sort, shuffle-and-play & full download
+        EuphratesPlaylistUiHelper.addPlaylistMenuItems(requireContext(), menu, false, true, q -> {
+            euphratesState.setQuery(q);
+            applyEuphratesFilterAndSort();
+        });
     }
 
     @Override
@@ -380,6 +390,10 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
             openRemoveWatchedConfirmationDialog();
         } else if (item.getItemId() == R.id.menu_item_remove_duplicates) {
             openRemoveDuplicatesDialog();
+        } else if (EuphratesPlaylistUiHelper.handleLocalPlaylistMenu(item, requireContext(),
+                euphratesState, itemListAdapter.getItemsList(), disposables,
+                this::applyEuphratesFilterAndSort)) {
+            return true;
         } else {
             return super.onOptionsItemSelected(item);
         }
@@ -436,13 +450,17 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         }
 
         itemListAdapter.clearStreamItemList();
+        euphratesState.setRawItems(result);
 
         if (result.isEmpty()) {
             showEmptyState();
             return;
         }
 
-        itemListAdapter.addItems(result);
+        final List<PlaylistStreamEntry> processed = PlaylistSortFilterHelper
+                .filterAndSortLocalPlaylist(result, euphratesState.getQuery(),
+                        euphratesState.getSort());
+        itemListAdapter.addItems(processed);
         if (itemsListState != null) {
             itemsList.getLayoutManager().onRestoreInstanceState(itemsListState);
             itemsListState = null;
@@ -452,6 +470,18 @@ public class LocalPlaylistFragment extends BaseLocalListFragment<List<PlaylistSt
         PlayButtonHelper.initPlaylistControlClickListener(activity, playlistControlBinding, this);
 
         hideLoading();
+    }
+
+    private void applyEuphratesFilterAndSort() {
+        if (itemListAdapter == null) {
+            return;
+        }
+        itemListAdapter.clearStreamItemList();
+        final List<PlaylistStreamEntry> filtered = PlaylistSortFilterHelper
+                .filterAndSortLocalPlaylist(euphratesState.getRawItems(),
+                        euphratesState.getQuery(), euphratesState.getSort());
+        itemListAdapter.addItems(filtered);
+        setStreamCountAndOverallDuration(itemListAdapter.getItemsList());
     }
 
     ///////////////////////////////////////////////////////////////////////////

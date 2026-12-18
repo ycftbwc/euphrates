@@ -63,6 +63,7 @@ import com.google.android.exoplayer2.video.VideoSize;
 import org.schabi.newpipe.App;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.databinding.PlayerBinding;
+import org.schabi.newpipe.euphrates.ui.EuphratesPlayerUiHelper;
 import org.schabi.newpipe.extractor.MediaFormat;
 import org.schabi.newpipe.extractor.stream.AudioStream;
 import org.schabi.newpipe.extractor.stream.StreamInfo;
@@ -183,6 +184,8 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
 
         binding.playbackSeekBar.getThumb()
                 .setColorFilter(new PorterDuffColorFilter(Color.RED, PorterDuff.Mode.SRC_IN));
+        // [Euphrates] Attach SponsorBlock, Danmaku & gesture/lock/sleep/music overlays
+        EuphratesPlayerUiHelper.onInitPlayerUi(this);
         binding.playbackSeekBar.getProgressDrawable()
                 .setColorFilter(new PorterDuffColorFilter(Color.RED, PorterDuff.Mode.MULTIPLY));
 
@@ -424,6 +427,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
 
     @Override
     public void destroy() {
+        EuphratesPlayerUiHelper.onDestroy(this);
         super.destroy();
         binding.endScreen.setImageDrawable(null);
         deinitPlayerSeekOverlay();
@@ -546,6 +550,8 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                     + "duration = [" + duration + "], bufferPercent = [" + bufferPercent + "]");
         }
         binding.playbackLiveSync.setClickable(!player.isLiveEdge());
+        // [Euphrates] Evaluate SponsorBlock & Danmaku position
+        EuphratesPlayerUiHelper.onUpdateProgress(this, currentProgress);
     }
 
     /**
@@ -751,6 +757,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         controlsVisibilityHandler.removeCallbacksAndMessages(null);
         showHideShadow(true, duration);
         animate(binding.playbackControlRoot, true, duration);
+        EuphratesPlayerUiHelper.onControlsVisibilityChanged(this, true);
     }
 
     public void hideControls(final long duration, final long delay) {
@@ -766,6 +773,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             showHideShadow(false, duration);
             animate(binding.playbackControlRoot, false, duration, AnimationType.ALPHA,
                     0, this::hideSystemUIIfNeeded);
+            EuphratesPlayerUiHelper.onControlsVisibilityChanged(this, false);
         }, delay);
     }
 
@@ -855,6 +863,8 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         binding.playbackSeekBar.setEnabled(false);
         binding.playbackSeekBar.getThumb()
                 .setColorFilter(new PorterDuffColorFilter(Color.RED, PorterDuff.Mode.SRC_IN));
+        // [Euphrates] Attach SponsorBlock, Danmaku & gesture/lock/sleep/music overlays
+        EuphratesPlayerUiHelper.onInitPlayerUi(this);
 
         binding.loadingPanel.setBackgroundColor(Color.BLACK);
         animate(binding.loadingPanel, true, 0);
@@ -874,6 +884,8 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         binding.playbackSeekBar.setEnabled(true);
         binding.playbackSeekBar.getThumb()
                 .setColorFilter(new PorterDuffColorFilter(Color.RED, PorterDuff.Mode.SRC_IN));
+        // [Euphrates] Attach SponsorBlock, Danmaku & gesture/lock/sleep/music overlays
+        EuphratesPlayerUiHelper.onInitPlayerUi(this);
 
         binding.loadingPanel.setVisibility(View.GONE);
 
@@ -1089,6 +1101,8 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         ((ChaptersSeekBar) binding.playbackSeekBar)
                 .setChapters(currentChapters, info.getDuration());
         binding.currentChapterTitle.setVisibility(View.GONE);
+        // [Euphrates] Fetch SponsorBlock segments & bind Danmaku live chat
+        EuphratesPlayerUiHelper.onMetadataChanged(this, info);
     }
 
     private void updateStreamRelatedViews() {

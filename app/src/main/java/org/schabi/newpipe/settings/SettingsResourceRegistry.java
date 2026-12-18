@@ -5,6 +5,14 @@ import androidx.annotation.XmlRes;
 import androidx.fragment.app.Fragment;
 
 import org.schabi.newpipe.R;
+import org.schabi.newpipe.euphrates.settings.EuphratesBackupSettingsFragment;
+import org.schabi.newpipe.euphrates.settings.EuphratesExtractorSettingsFragment;
+import org.schabi.newpipe.euphrates.settings.EuphratesFilterSettingsFragment;
+import org.schabi.newpipe.euphrates.settings.EuphratesNetworkSettingsFragment;
+import org.schabi.newpipe.euphrates.settings.EuphratesPlaybackSettingsFragment;
+import org.schabi.newpipe.euphrates.settings.EuphratesSettingsFragment;
+import org.schabi.newpipe.euphrates.settings.EuphratesSponsorBlockSettingsFragment;
+import org.schabi.newpipe.euphrates.settings.EuphratesYouTubeSettingsFragment;
 
 import java.util.HashSet;
 import java.util.Objects;
@@ -42,6 +50,16 @@ public final class SettingsResourceRegistry {
         add(VideoAudioSettingsFragment.class, R.xml.video_audio_settings);
         add(ExoPlayerSettingsFragment.class, R.xml.exoplayer_settings);
         add(BackupRestoreSettingsFragment.class, R.xml.backup_restore_settings);
+
+        // [Euphrates]
+        add(EuphratesSettingsFragment.class, R.xml.euphrates_settings_main);
+        add(EuphratesSponsorBlockSettingsFragment.class, R.xml.euphrates_settings_sponsorblock);
+        add(EuphratesYouTubeSettingsFragment.class, R.xml.euphrates_settings_youtube);
+        add(EuphratesExtractorSettingsFragment.class, R.xml.euphrates_settings_extractor);
+        add(EuphratesFilterSettingsFragment.class, R.xml.euphrates_settings_filters);
+        add(EuphratesPlaybackSettingsFragment.class, R.xml.euphrates_settings_playback);
+        add(EuphratesNetworkSettingsFragment.class, R.xml.euphrates_settings_network);
+        add(EuphratesBackupSettingsFragment.class, R.xml.euphrates_settings_backup);
     }
 
     private SettingRegistryEntry add(

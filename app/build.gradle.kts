@@ -105,6 +105,8 @@ configure<ApplicationExtension> {
         lintConfig = file("lint.xml")
         // Continue the debug build even when errors are found
         abortOnError = false
+        // [Euphrates] Skip redundant release lint in CI (lint/checkstyle/ktlint run on debug)
+        checkReleaseBuilds = false
     }
 
     compileOptions {
@@ -134,13 +136,22 @@ configure<ApplicationExtension> {
         includeInBundle = false
     }
 
-    if (project.hasProperty("euphratesAbiSplits")) {
+    if (project.hasProperty("euphratesAllAbis")) {
         splits {
             abi {
                 isEnable = true
                 reset()
                 include("arm64-v8a", "armeabi-v7a", "x86_64")
                 isUniversalApk = true
+            }
+        }
+    } else if (project.hasProperty("euphratesArm64Only")) {
+        splits {
+            abi {
+                isEnable = true
+                reset()
+                include("arm64-v8a")
+                isUniversalApk = false
             }
         }
     }

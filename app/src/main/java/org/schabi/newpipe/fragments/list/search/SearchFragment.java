@@ -56,6 +56,7 @@ import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.error.ReCaptchaActivity;
 import org.schabi.newpipe.error.UserAction;
+import org.schabi.newpipe.euphrates.filter.SearchFilterDialog;
 import org.schabi.newpipe.extractor.InfoItem;
 import org.schabi.newpipe.extractor.ListExtractor;
 import org.schabi.newpipe.extractor.MetaInfo;
@@ -491,6 +492,11 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         menu.setGroupCheckable(1, true, true);
 
         restoreFilterChecked(menu, filterItemCheckedId);
+        // [Euphrates] Advanced YouTube search filters & saved presets
+        if (serviceId == 0) {
+            menu.add(Menu.NONE, 0x7E10, Menu.NONE, R.string.euphrates_adv_filters)
+                    .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+        }
     }
 
     private SpannableString getStyledHeader(final String title) {
@@ -504,6 +510,16 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
 
     @Override
     public boolean onOptionsItemSelected(@NonNull final MenuItem item) {
+        if (item.getItemId() == 0x7E10) {
+            SearchFilterDialog.show(requireContext(), () -> {
+                final String q = !TextUtils.isEmpty(searchString)
+                        ? searchString : getSearchEditString();
+                if (!TextUtils.isEmpty(q)) {
+                    search(q, contentFilter, sortFilter);
+                }
+            });
+            return true;
+        }
         final var filter = Collections.singletonList(menuItemToFilterName.get(item.getItemId()));
         changeContentFilter(item, filter);
         return true;

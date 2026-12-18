@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:title="@string/euphrates_cat_youtube">
+
+    <SwitchPreferenceCompat
+        android:key="euphrates_ryd_enabled"
+        android:title="@string/euphrates_ryd_enabled_title"
+        android:summary="@string/euphrates_ryd_enabled_summary"
+        android:defaultValue="true"
+        app:iconSpaceReserved="false" />
+
+    <SwitchPreferenceCompat
+        android:key="euphrates_ryd_percentage"
+        android:title="@string/euphrates_ryd_percent_title"
+        android:summary="@string/euphrates_ryd_percent_summary"
+        android:defaultValue="false"
+        app:iconSpaceReserved="false" />
+
+    <SwitchPreferenceCompat
+        android:key="euphrates_dearrow_enabled"
+        android:title="@string/euphrates_dearrow_enabled_title"
+        android:summary="@string/euphrates_dearrow_enabled_summary"
+        android:defaultValue="false"
+        app:iconSpaceReserved="false" />
+
+    <SwitchPreferenceCompat
+        android:key="euphrates_original_titles"
+        android:title="@string/euphrates_original_titles_title"
+        android:summary="@string/euphrates_original_titles_summary"
+        android:defaultValue="false"
+        app:iconSpaceReserved="false" />
+
+    <Preference
+        android:key="euphrates_pref_yt_login"
+        android:title="@string/euphrates_yt_login_title"
+        android:summary="@string/euphrates_yt_login_summary"
+        app:iconSpaceReserved="false" />
+
+    <Preference
+        android:key="euphrates_pref_yt_import_cookies"
+        android:title="@string/euphrates_yt_import_cookies_title"
+        android:summary="@string/euphrates_yt_import_cookies_summary"
+        app:iconSpaceReserved="false" />
+
+    <Preference
+        android:key="euphrates_pref_yt_clear_cookies"
+        android:title="@string/euphrates_yt_clear_cookies_title"
+        app:iconSpaceReserved="false" />
+
+</PreferenceScreen>

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:key="euphrates_settings_root"
+    android:title="@string/euphrates_settings_title">
+
+    <PreferenceScreen
+        android:fragment="org.schabi.newpipe.euphrates.settings.EuphratesSponsorBlockSettingsFragment"
+        android:title="@string/euphrates_cat_sponsorblock"
+        android:summary="@string/euphrates_cat_sponsorblock_summary"
+        app:iconSpaceReserved="false" />
+
+    <PreferenceScreen
+        android:fragment="org.schabi.newpipe.euphrates.settings.EuphratesYouTubeSettingsFragment"
+        android:title="@string/euphrates_cat_youtube"
+        android:summary="@string/euphrates_cat_youtube_summary"
+        app:iconSpaceReserved="false" />
+
+    <PreferenceScreen
+        android:fragment="org.schabi.newpipe.euphrates.settings.EuphratesExtractorSettingsFragment"
+        android:title="@string/euphrates_cat_extractor"
+        android:summary="@string/euphrates_cat_extractor_summary"
+        app:iconSpaceReserved="false" />
+
+    <PreferenceScreen
+        android:fragment="org.schabi.newpipe.euphrates.settings.EuphratesFilterSettingsFragment"
+        android:title="@string/euphrates_cat_filters"
+        android:summary="@string/euphrates_cat_filters_summary"
+        app:iconSpaceReserved="false" />
+
+    <PreferenceScreen
+        android:fragment="org.schabi.newpipe.euphrates.settings.EuphratesPlaybackSettingsFragment"
+        android:title="@string/euphrates_cat_playback"
+        android:summary="@string/euphrates_cat_playback_summary"
+        app:iconSpaceReserved="false" />
+
+    <PreferenceScreen
+        android:fragment="org.schabi.newpipe.euphrates.settings.EuphratesNetworkSettingsFragment"
+        android:title="@string/euphrates_cat_network"
+        android:summary="@string/euphrates_cat_network_summary"
+        app:iconSpaceReserved="false" />
+
+    <PreferenceScreen
+        android:fragment="org.schabi.newpipe.euphrates.settings.EuphratesBackupSettingsFragment"
+        android:title="@string/euphrates_cat_backups"
+        android:summary="@string/euphrates_cat_backups_summary"
+        app:iconSpaceReserved="false" />
+
+</PreferenceScreen>

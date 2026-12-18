@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:title="@string/euphrates_cat_extractor">
+
+    <ListPreference
+        android:key="euphrates_ytdlp_mode"
+        android:title="@string/euphrates_ytdlp_mode_title"
+        android:entries="@array/euphrates_ytdlp_mode_entries"
+        android:entryValues="@array/euphrates_ytdlp_mode_values"
+        android:defaultValue="AUTO"
+        app:useSimpleSummaryProvider="true"
+        app:iconSpaceReserved="false" />
+
+    <ListPreference
+        android:key="euphrates_ytdlp_channel"
+        android:title="@string/euphrates_ytdlp_channel_title"
+        android:entries="@array/euphrates_ytdlp_channel_entries"
+        android:entryValues="@array/euphrates_ytdlp_channel_values"
+        android:defaultValue="STABLE"
+        app:useSimpleSummaryProvider="true"
+        app:iconSpaceReserved="false" />
+
+    <Preference
+        android:key="euphrates_pref_ytdlp_update"
+        android:title="@string/euphrates_ytdlp_update_title"
+        android:summary="@string/euphrates_ytdlp_version_checking"
+        app:iconSpaceReserved="false" />
+
+</PreferenceScreen>

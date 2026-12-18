@@ -28,6 +28,8 @@ import org.acra.ACRA.init
 import org.acra.ACRA.isACRASenderServiceProcess
 import org.acra.config.CoreConfigurationBuilder
 import org.schabi.newpipe.error.ReCaptchaActivity
+import org.schabi.newpipe.euphrates.backup.ScheduledBackupWorker
+import org.schabi.newpipe.euphrates.network.EuphratesNetworkHelper
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExtractor
@@ -96,6 +98,9 @@ open class App :
         // Initialize settings first because other initializations can use its values
         NewPipeSettings.initSettings(this)
 
+        // [Euphrates] Install Conscrypt TLS early if enabled
+        EuphratesNetworkHelper.installConscryptIfEnabled(this)
+
         NewPipe.init(
             getDownloader(),
             Localization.getPreferredLocalization(this),
@@ -108,6 +113,8 @@ open class App :
         initNotificationChannels()
 
         ServiceHelper.initServices(this)
+        // [Euphrates] Sync scheduled backup worker
+        ScheduledBackupWorker.syncSchedule(this)
 
         // Initialize image loader
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)

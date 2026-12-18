@@ -155,6 +155,12 @@
             android:exported="false"
             android:label="@string/recaptcha" />
 
+        <!-- [Euphrates] YouTube login activity -->
+        <activity
+            android:name=".euphrates.auth.YouTubeLoginActivity"
+            android:exported="false"
+            android:label="@string/euphrates_yt_login_title" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.provider"
@@ -386,6 +392,26 @@
                 <data android:scheme="http" />
                 <data android:scheme="https" />
                 <data android:sspPattern="bandcamp.com/?show=*" />
+            </intent-filter>
+
+            <!-- [Euphrates] BitChute, Rumble, BiliBili filters -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="bitchute.com" />
+                <data android:host="www.bitchute.com" />
+                <data android:host="rumble.com" />
+                <data android:host="www.rumble.com" />
+                <data android:host="bilibili.com" />
+                <data android:host="www.bilibili.com" />
+                <data android:host="b23.tv" />
+                <data android:pathPrefix="/" />
             </intent-filter>
 
         </activity>

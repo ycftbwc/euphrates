@@ -53,6 +53,7 @@ import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.error.ReCaptchaActivity;
 import org.schabi.newpipe.error.UserAction;
+import org.schabi.newpipe.euphrates.platforms.YtDlpUrlHelper;
 import org.schabi.newpipe.extractor.Info;
 import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.StreamingService;
@@ -237,6 +238,14 @@ public class RouterActivity extends AppCompatActivity {
                         // return whether the url was found to be supported or not
                         return currentLinkType != LinkType.NONE;
                     } catch (final ExtractionException e) {
+                        // [Euphrates] Handle BitChute / Rumble / yt-dlp-supported external URLs
+                        if (YtDlpUrlHelper.isSupportedExternalUrl(url)) {
+                            currentService = NewPipe.getService(0);
+                            currentServiceId = 0;
+                            currentLinkType = LinkType.STREAM;
+                            currentUrl = url;
+                            return true;
+                        }
                         // this can be reached only when the url is completely unsupported
                         return false;
                     }

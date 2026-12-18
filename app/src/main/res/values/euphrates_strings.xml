@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="euphrates_settings_title">Euphrates</string>
+    <string name="euphrates_settings_summary">SponsorBlock, Dislikes, yt-dlp fallback, filters, gestures, Danmaku, network &amp; backups</string>
+
+    <!-- Categories -->
+    <string name="euphrates_cat_sponsorblock">SponsorBlock</string>
+    <string name="euphrates_cat_sponsorblock_summary">Skip sponsored segments on YouTube &amp; BiliBili</string>
+    <string name="euphrates_cat_youtube">YouTube Enhancements</string>
+    <string name="euphrates_cat_youtube_summary">Return YouTube Dislike, DeArrow, original titles &amp; login</string>
+    <string name="euphrates_cat_extractor">Extractor &amp; yt-dlp</string>
+    <string name="euphrates_cat_extractor_summary">yt-dlp fallback mode, updates &amp; extra platforms</string>
+    <string name="euphrates_cat_filters">Content &amp; Search Filtering</string>
+    <string name="euphrates_cat_filters_summary">Hide Shorts, paid videos, keyword/regex &amp; channel blocks</string>
+    <string name="euphrates_cat_playback">Playback, Gestures &amp; Danmaku</string>
+    <string name="euphrates_cat_playback_summary">AV1/VP9 codecs, max speed, gestures, music mode &amp; live chat</string>
+    <string name="euphrates_cat_network">Network &amp; Circumvention</string>
+    <string name="euphrates_cat_network_summary">Bundled Conscrypt TLS, DNS-over-HTTPS, proxy &amp; anti-censor headers</string>
+    <string name="euphrates_cat_backups">Scheduled Backups</string>
+    <string name="euphrates_cat_backups_summary">Automatic periodic database &amp; settings backups</string>
+
+    <!-- SponsorBlock -->
+    <string name="euphrates_sb_enabled_title">Enable SponsorBlock</string>
+    <string name="euphrates_sb_enabled_summary">Automatically fetch and mark sponsor segments</string>
+    <string name="euphrates_sb_bilibili_title">Enable SponsorBlock for BiliBili</string>
+    <string name="euphrates_sb_bilibili_summary">Query BiliBili SponsorBlock API (bsbsb.top) for BV videos</string>
+    <string name="euphrates_sb_api_url_title">SponsorBlock API URL</string>
+    <string name="euphrates_sb_cat_sponsor">Sponsor</string>
+    <string name="euphrates_sb_cat_selfpromo">Unpaid / Self-Promotion</string>
+    <string name="euphrates_sb_cat_interaction">Interaction Reminder (Subscribe)</string>
+    <string name="euphrates_sb_cat_intro">Intermission / Intro Animation</string>
+    <string name="euphrates_sb_cat_outro">Endcards / Credits</string>
+    <string name="euphrates_sb_cat_preview">Preview / Recap</string>
+    <string name="euphrates_sb_cat_filler">Filler Tangent / Jokes</string>
+    <string name="euphrates_sb_cat_music_offtopic">Music: Non-Music Section</string>
+    <string name="euphrates_sb_cat_poi_highlight">Highlight</string>
+    <string name="euphrates_sb_cat_exclusive_access">Exclusive Access</string>
+    <string name="euphrates_sb_whitelist_title">Whitelisted Channels</string>
+    <string name="euphrates_sb_whitelist_summary">Comma or newline-separated channel names/IDs where SponsorBlock is skipped</string>
+    <string name="euphrates_sb_skip_now">Skip %s</string>
+    <string name="euphrates_sb_unskip">Unskip</string>
+    <string name="euphrates_sb_jump_highlight">Jump to Highlight</string>
+    <string name="euphrates_sb_skipped_toast">Skipped %s</string>
+
+    <!-- YouTube -->
+    <string name="euphrates_ryd_enabled_title">Return YouTube Dislike</string>
+    <string name="euphrates_ryd_enabled_summary">Restore YouTube dislike counts via returnyoutubedislikeapi.com</string>
+    <string name="euphrates_ryd_percent_title">Show dislikes as percentage</string>
+    <string name="euphrates_ryd_percent_summary">Display dislike share alongside count</string>
+    <string name="euphrates_dearrow_enabled_title">Enable DeArrow</string>
+    <string name="euphrates_dearrow_enabled_summary">Replace clickbait YouTube titles with community titles</string>
+    <string name="euphrates_original_titles_title">Original non-localized titles</string>
+    <string name="euphrates_original_titles_summary">Show original creator YouTube titles instead of auto-translated ones</string>
+    <string name="euphrates_yt_login_title">YouTube Login (WebView)</string>
+    <string name="euphrates_yt_login_summary">Sign in for age-restricted or members-only videos</string>
+    <string name="euphrates_yt_import_cookies_title">Import YouTube Cookies</string>
+    <string name="euphrates_yt_import_cookies_summary">Paste raw Cookie header for authenticated extraction</string>
+    <string name="euphrates_yt_clear_cookies_title">Clear YouTube Login Cookies</string>
+    <string name="euphrates_yt_login_save">Save Login</string>
+    <string name="euphrates_yt_login_saved">YouTube login cookies saved</string>
+    <string name="euphrates_yt_login_none">No YouTube session cookies found yet; complete sign-in first</string>
+    <string name="euphrates_yt_cookies_cleared">YouTube cookies cleared</string>
+
+    <!-- Extractor / yt-dlp -->
+    <string name="euphrates_ytdlp_mode_title">yt-dlp Fallback Mode</string>
+    <string name="euphrates_ytdlp_channel_title">yt-dlp Update Channel</string>
+    <string name="euphrates_ytdlp_update_title">Update yt-dlp Now</string>
+    <string name="euphrates_ytdlp_version_checking">Checking installed yt-dlp version…</string>
+    <string name="euphrates_ytdlp_updating">Updating yt-dlp…</string>
+    <string name="euphrates_ytdlp_fallback_used">Resolved via yt-dlp fallback</string>
+
+    <!-- Filtering -->
+    <string name="euphrates_hide_shorts_title">Hide YouTube Shorts</string>
+    <string name="euphrates_hide_shorts_summary">Filter Shorts out of feeds, search &amp; channel lists</string>
+    <string name="euphrates_hide_paid_title">Hide paid &amp; members-only videos</string>
+    <string name="euphrates_hide_paid_summary">Filter paid, members-only and unreleased items</string>
+    <string name="euphrates_blocked_keywords_title">Blocked Keywords / Regex</string>
+    <string name="euphrates_blocked_keywords_summary">One per line; wrap /regex/ in slashes</string>
+    <string name="euphrates_blocked_channels_title">Blocked Channels</string>
+    <string name="euphrates_blocked_channels_summary">One channel name or URL/ID per line</string>
+    <string name="euphrates_comment_keywords_title">Blocked Comment Keywords / Regex</string>
+    <string name="euphrates_comment_min_likes_title">Minimum Comment Likes</string>
+    <string name="euphrates_block_channel_action">Block channel</string>
+    <string name="euphrates_channel_blocked_toast">Blocked channel: %s</string>
+
+    <!-- Playback & Danmaku -->
+    <string name="euphrates_video_codec_title">Preferred Video Codec</string>
+    <string name="euphrates_audio_codec_title">Preferred Audio Codec</string>
+    <string name="euphrates_max_speed_title">Maximum Playback Speed</string>
+    <string name="euphrates_long_press_speed_title">Long-press to speed up</string>
+    <string name="euphrates_long_press_speed_summary">Hold on video player to temporarily boost playback speed</string>
+    <string name="euphrates_long_press_multiplier_title">Long-press Speed Multiplier</string>
+    <string name="euphrates_swipe_seek_title">Swipe to seek</string>
+    <string name="euphrates_swipe_seek_summary">Horizontal drag on video scrubs playback position</string>
+    <string name="euphrates_pinch_zoom_title">Pinch to zoom</string>
+    <string name="euphrates_pinch_zoom_summary">Pinch gesture switches Fit and Zoom modes</string>
+    <string name="euphrates_screen_lock_title">Fullscreen screen lock button</string>
+    <string name="euphrates_media_btn_seek_title">External media buttons seek</string>
+    <string name="euphrates_media_btn_seek_summary">Bluetooth / headset Next &amp; Previous seek instead of skipping tracks</string>
+    <string name="euphrates_music_mode_auto_title">Auto Music Player Mode</string>
+    <string name="euphrates_music_mode_auto_summary">Open audio background mode automatically for music streams</string>
+    <string name="euphrates_danmaku_enabled_title">Danmaku Live Chat Overlay</string>
+    <string name="euphrates_danmaku_enabled_summary">Render YouTube live chat and chat replay as scrolling overlays</string>
+    <string name="euphrates_danmaku_opacity_title">Danmaku Opacity (%)</string>
+    <string name="euphrates_danmaku_text_size_title">Danmaku Text Size (sp)</string>
+    <string name="euphrates_danmaku_max_lines_title">Danmaku Max Lines</string>
+    <string name="euphrates_sleep_timer">Sleep timer</string>
+    <string name="euphrates_sleep_timer_off">Off</string>
+    <string name="euphrates_sleep_timer_end_of_stream">End of current video</string>
+    <string name="euphrates_sleep_timer_custom">Custom minutes…</string>
+    <string name="euphrates_sleep_timer_set">Sleep timer set: %s</string>
+    <string name="euphrates_sleep_timer_cancelled">Sleep timer cancelled</string>
+    <string name="euphrates_music_mode">Music Mode</string>
+    <string name="euphrates_screen_locked">Screen locked</string>
+    <string name="euphrates_screen_unlocked">Screen unlocked</string>
+    <string name="euphrates_danmaku_toggle">Live Chat</string>
+
+    <!-- Network -->
+    <string name="euphrates_conscrypt_title">Use Bundled Conscrypt TLS</string>
+    <string name="euphrates_conscrypt_summary">Prefer bundled Conscrypt TLS provider over system TLS (restart recommended)</string>
+    <string name="euphrates_doh_provider_title">DNS-over-HTTPS (DoH)</string>
+    <string name="euphrates_doh_custom_url_title">Custom DoH Resolver URL</string>
+    <string name="euphrates_proxy_type_title">Proxy Type</string>
+    <string name="euphrates_proxy_host_title">Proxy Host</string>
+    <string name="euphrates_proxy_port_title">Proxy Port</string>
+    <string name="euphrates_censor_bypass_title">Censorship &amp; Cloudflare Circumvention</string>
+    <string name="euphrates_censor_bypass_summary">Apply browser TLS/header mitigation for Rumble &amp; censored endpoints</string>
+
+    <!-- Backups -->
+    <string name="euphrates_backup_enabled_title">Enable Scheduled Backups</string>
+    <string name="euphrates_backup_enabled_summary">Periodically export database &amp; settings zip automatically</string>
+    <string name="euphrates_backup_interval_title">Backup Interval (days)</string>
+    <string name="euphrates_backup_retention_title">Max Backups to Keep</string>
+    <string name="euphrates_backup_folder_title">Backup Folder</string>
+    <string name="euphrates_backup_folder_unset">Not selected — tap to choose folder</string>
+    <string name="euphrates_backup_now_title">Back Up Now</string>
+    <string name="euphrates_backup_now_summary">Immediately write a backup zip into the selected folder</string>
+    <string name="euphrates_backup_done">Backup saved: %s</string>
+    <string name="euphrates_backup_failed">Backup failed: %s</string>
+
+    <!-- Platforms, Search Filters, Playlists -->
+    <string name="euphrates_more_platforms">More Platforms</string>
+    <string name="euphrates_platforms_search_hint">Search BitChute / Rumble or paste any URL…</string>
+    <string name="euphrates_platforms_open_url">Open URL</string>
+    <string name="euphrates_platforms_search_btn">Search</string>
+    <string name="euphrates_platforms_empty">Search BitChute or Rumble, or paste any yt-dlp URL (BiliBili, NicoNico, Twitch, Vimeo, etc.)</string>
+    <string name="euphrates_adv_filters">Advanced Filters</string>
+    <string name="euphrates_filter_presets">Filter Presets</string>
+    <string name="euphrates_save_preset">Save Preset</string>
+    <string name="euphrates_clear_filters">Clear Filters</string>
+    <string name="euphrates_playlist_search">Search playlist</string>
+    <string name="euphrates_playlist_sort">Sort</string>
+    <string name="euphrates_playlist_shuffle_play">Shuffle &amp; Play</string>
+    <string name="euphrates_playlist_download_all">Download Entire Playlist</string>
+    <string name="euphrates_history_date_filter">Date Filter</string>
+    <string name="euphrates_download_started_count">Queued %d stream(s) for download</string>
+</resources>

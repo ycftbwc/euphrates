@@ -27,6 +27,8 @@ import org.schabi.newpipe.databinding.PlaylistControlBinding;
 import org.schabi.newpipe.databinding.StatisticPlaylistControlBinding;
 import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.UserAction;
+import org.schabi.newpipe.euphrates.playlist.PlaylistSortFilterHelper;
+import org.schabi.newpipe.euphrates.ui.EuphratesPlaylistUiHelper;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.fragments.list.playlist.PlaylistControlViewHolder;
 import org.schabi.newpipe.info_list.dialog.InfoItemDialog;
@@ -64,6 +66,9 @@ public class StatisticsPlaylistFragment
     /* Used for independent events */
     private Subscription databaseSubscription;
     private HistoryRecordManager recordManager;
+    // [Euphrates] History search, sort & date filter state
+    private final EuphratesPlaylistUiHelper.HistoryState euphratesState =
+            new EuphratesPlaylistUiHelper.HistoryState();
 
     private List<StreamStatisticsEntry> processResult(final List<StreamStatisticsEntry> results) {
         final Comparator<StreamStatisticsEntry> comparator;
@@ -111,6 +116,11 @@ public class StatisticsPlaylistFragment
                                     @NonNull final MenuInflater inflater) {
         super.onCreateOptionsMenu(menu, inflater);
         inflater.inflate(R.menu.menu_history, menu);
+        // [Euphrates] Search, sort & date range filter
+        EuphratesPlaylistUiHelper.addPlaylistMenuItems(requireContext(), menu, true, false, q -> {
+            euphratesState.setQuery(q);
+            applyEuphratesHistoryFilter();
+        });
     }
 
     ///////////////////////////////////////////////////////////////////////////
@@ -163,6 +173,9 @@ public class StatisticsPlaylistFragment
         if (item.getItemId() == R.id.action_history_clear) {
             HistorySettingsFragment
                     .openDeleteWatchHistoryDialog(requireContext(), recordManager, disposables);
+        } else if (EuphratesPlaylistUiHelper.handleHistoryMenu(item, requireContext(),
+                euphratesState, this::applyEuphratesHistoryFilter)) {
+            return true;
         } else {
             return super.onOptionsItemSelected(item);
         }
@@ -262,13 +275,20 @@ public class StatisticsPlaylistFragment
         playlistControlBinding.getRoot().setVisibility(View.VISIBLE);
 
         itemListAdapter.clearStreamItemList();
+        euphratesState.setRawItems(result);
 
         if (result.isEmpty()) {
             showEmptyState();
             return;
         }
 
-        itemListAdapter.addItems(processResult(result));
+        final List<StreamStatisticsEntry> sorted = processResult(new ArrayList<>(result));
+        final List<StreamStatisticsEntry> filtered = PlaylistSortFilterHelper.filterAndSortHistory(
+                sorted != null ? sorted : result,
+                euphratesState.getQuery(),
+                euphratesState.getSort(),
+                euphratesState.getDateFilter());
+        itemListAdapter.addItems(filtered);
         if (itemsListState != null && itemsList.getLayoutManager() != null) {
             itemsList.getLayoutManager().onRestoreInstanceState(itemsListState);
             itemsListState = null;
@@ -279,6 +299,21 @@ public class StatisticsPlaylistFragment
         headerBinding.sortButton.setOnClickListener(view -> toggleSortMode());
 
         hideLoading();
+    }
+
+    private void applyEuphratesHistoryFilter() {
+        if (itemListAdapter == null) {
+            return;
+        }
+        itemListAdapter.clearStreamItemList();
+        final List<StreamStatisticsEntry> base = new ArrayList<>(euphratesState.getRawItems());
+        final List<StreamStatisticsEntry> sorted = processResult(base);
+        final List<StreamStatisticsEntry> filtered = PlaylistSortFilterHelper.filterAndSortHistory(
+                sorted != null ? sorted : base,
+                euphratesState.getQuery(),
+                euphratesState.getSort(),
+                euphratesState.getDateFilter());
+        itemListAdapter.addItems(filtered);
     }
 
     ///////////////////////////////////////////////////////////////////////////

@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.schabi.newpipe.databinding.PignateFooterBinding;
+import org.schabi.newpipe.euphrates.filter.ContentFilterEngine;
 import org.schabi.newpipe.extractor.InfoItem;
 import org.schabi.newpipe.extractor.channel.ChannelInfoItem;
 import org.schabi.newpipe.extractor.comments.CommentsInfoItem;
@@ -127,13 +128,16 @@ public class InfoListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         if (data == null) {
             return;
         }
+        // [Euphrates] Apply content filtering (Shorts, paid, keywords/regex, channels, comments)
+        final List<InfoItem> filtered = ContentFilterEngine.filterInfoItems(
+                layoutInflater.getContext(), new ArrayList<>(data));
         if (DEBUG) {
             Log.d(TAG, "addInfoItemList() before > infoItemList.size() = "
-                    + infoItemList.size() + ", data.size() = " + data.size());
+                    + infoItemList.size() + ", data.size() = " + filtered.size());
         }
 
         final int offsetStart = sizeConsideringHeaderOffset();
-        infoItemList.addAll(data);
+        infoItemList.addAll(filtered);
 
         if (DEBUG) {
             Log.d(TAG, "addInfoItemList() after > offsetStart = " + offsetStart + ", "
@@ -141,7 +145,7 @@ public class InfoListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
                     + "hasHeader = " + hasHeader() + ", "
                     + "showFooter = " + showFooter);
         }
-        notifyItemRangeInserted(offsetStart, data.size());
+        notifyItemRangeInserted(offsetStart, filtered.size());
 
         if (showFooter) {
             final int footerNow = sizeConsideringHeaderOffset();

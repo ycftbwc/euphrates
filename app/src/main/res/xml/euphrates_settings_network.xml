@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:title="@string/euphrates_cat_network">
+
+    <SwitchPreferenceCompat
+        android:key="euphrates_conscrypt_enabled"
+        android:title="@string/euphrates_conscrypt_title"
+        android:summary="@string/euphrates_conscrypt_summary"
+        android:defaultValue="false"
+        app:iconSpaceReserved="false" />
+
+    <ListPreference
+        android:key="euphrates_doh_provider"
+        android:title="@string/euphrates_doh_provider_title"
+        android:entries="@array/euphrates_doh_entries"
+        android:entryValues="@array/euphrates_doh_values"
+        android:defaultValue="OFF"
+        app:useSimpleSummaryProvider="true"
+        app:iconSpaceReserved="false" />
+
+    <EditTextPreference
+        android:key="euphrates_doh_custom_url"
+        android:title="@string/euphrates_doh_custom_url_title"
+        app:useSimpleSummaryProvider="true"
+        app:iconSpaceReserved="false" />
+
+    <ListPreference
+        android:key="euphrates_proxy_type"
+        android:title="@string/euphrates_proxy_type_title"
+        android:entries="@array/euphrates_proxy_type_entries"
+        android:entryValues="@array/euphrates_proxy_type_values"
+        android:defaultValue="NONE"
+        app:useSimpleSummaryProvider="true"
+        app:iconSpaceReserved="false" />
+
+    <EditTextPreference
+        android:key="euphrates_proxy_host"
+        android:title="@string/euphrates_proxy_host_title"
+        app:useSimpleSummaryProvider="true"
+        app:iconSpaceReserved="false" />
+
+    <EditTextPreference
+        android:key="euphrates_proxy_port"
+        android:title="@string/euphrates_proxy_port_title"
+        android:defaultValue="1080"
+        app:useSimpleSummaryProvider="true"
+        app:iconSpaceReserved="false" />
+
+    <SwitchPreferenceCompat
+        android:key="euphrates_censor_bypass"
+        android:title="@string/euphrates_censor_bypass_title"
+        android:summary="@string/euphrates_censor_bypass_summary"
+        android:defaultValue="false"
+        app:iconSpaceReserved="false" />
+
+</PreferenceScreen>

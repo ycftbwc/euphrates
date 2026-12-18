@@ -156,6 +156,7 @@ class MainPlayerGestureListener(
 
     override fun onScrollEnd(event: MotionEvent) {
         super.onScrollEnd(event)
+        euphratesEnhancer.onScrollEnd()
         if (binding.volumeRelativeLayout.isVisible) {
             binding.volumeRelativeLayout.animate(false, 200, AnimationType.SCALE_AND_ALPHA, 200)
         }
@@ -183,6 +184,16 @@ class MainPlayerGestureListener(
         val isTouchingNavigationBar = initialEvent.y > (binding.root.height - navigationBarHeight)
         if (isTouchingStatusBar || isTouchingNavigationBar) {
             return false
+        }
+
+        if (!isMoving && abs(distanceX) > abs(distanceY) &&
+            abs(movingEvent.x - initialEvent.x) > MOVEMENT_THRESHOLD &&
+            player.currentState != Player.STATE_COMPLETED
+        ) {
+            if (euphratesEnhancer.onHorizontalScroll(distanceX, binding.root.width)) {
+                isMoving = true
+                return true
+            }
         }
 
         val insideThreshold = abs(movingEvent.y - initialEvent.y) <= MOVEMENT_THRESHOLD

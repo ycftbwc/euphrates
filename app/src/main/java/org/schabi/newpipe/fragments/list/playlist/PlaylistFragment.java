@@ -33,6 +33,7 @@ import org.schabi.newpipe.databinding.PlaylistHeaderBinding;
 import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.error.UserAction;
+import org.schabi.newpipe.euphrates.ui.EuphratesPlaylistUiHelper;
 import org.schabi.newpipe.extractor.InfoItem;
 import org.schabi.newpipe.extractor.ListExtractor;
 import org.schabi.newpipe.extractor.ServiceList;
@@ -178,6 +179,8 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
 
         playlistBookmarkButton = menu.findItem(R.id.menu_item_bookmark);
         updateBookmarkButtons();
+        // [Euphrates] Shuffle & play + download entire playlist
+        EuphratesPlaylistUiHelper.addRemotePlaylistMenuItems(menu);
     }
 
     @Override
@@ -252,6 +255,9 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
                         dialog -> dialog.show(getFM(), TAG)
                 ));
             }
+        } else if (EuphratesPlaylistUiHelper.handleRemotePlaylistMenu(item, requireContext(),
+                infoListAdapter.getItemsList(), disposables)) {
+            return true;
         } else {
             return super.onOptionsItemSelected(item);
         }

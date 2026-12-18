@@ -72,6 +72,8 @@ import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.error.ReCaptchaActivity;
 import org.schabi.newpipe.error.UserAction;
+import org.schabi.newpipe.euphrates.playback.MusicPlayerModeHelper;
+import org.schabi.newpipe.euphrates.ui.EuphratesPlayerUiHelper;
 import org.schabi.newpipe.extractor.Image;
 import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.comments.CommentsInfoItem;
@@ -1538,6 +1540,13 @@ public final class VideoDetailFragment
 
         animate(binding.detailThumbnailPlayButton, true, 200);
         binding.detailVideoTitleView.setText(title);
+        // [Euphrates] Populate Return YouTube Dislike, original title & auto Music Mode
+        EuphratesPlayerUiHelper.populateDetailDislikesAndActions(this, info,
+                binding.detailThumbsDownCountView, binding.detailThumbsDownImgView,
+                binding.detailThumbsDisabledView, binding.detailVideoTitleView, disposables);
+        if (MusicPlayerModeHelper.shouldAutoStartMusicMode(activity, info)) {
+            MusicPlayerModeHelper.openInMusicMode(activity, info);
+        }
 
         binding.detailSubChannelThumbnailView.setVisibility(View.GONE);
 

@@ -7,6 +7,9 @@ import androidx.annotation.Nullable;
 import androidx.preference.PreferenceManager;
 
 import org.schabi.newpipe.error.ReCaptchaActivity;
+import org.schabi.newpipe.euphrates.auth.YouTubeAuthManager;
+import org.schabi.newpipe.euphrates.filter.SearchFilterProtobuf;
+import org.schabi.newpipe.euphrates.network.EuphratesNetworkHelper;
 import org.schabi.newpipe.extractor.downloader.Downloader;
 import org.schabi.newpipe.extractor.downloader.Request;
 import org.schabi.newpipe.extractor.downloader.Response;
@@ -40,9 +43,11 @@ public final class DownloaderImpl extends Downloader {
 
     private static DownloaderImpl instance;
     private final Map<String, String> mCookies;
-    private final OkHttpClient client;
+    private volatile OkHttpClient client;
 
     private DownloaderImpl(final OkHttpClient.Builder builder) {
+        // [Euphrates] Configure Conscrypt TLS / DoH / Proxy on OkHttpClient
+        EuphratesNetworkHelper.configureClientBuilder(App.getInstance(), builder);
         this.client = builder
                 .readTimeout(30, TimeUnit.SECONDS)
 //                .cache(new Cache(new File(context.getExternalCacheDir(), "okhttp"),
@@ -52,6 +57,21 @@ public final class DownloaderImpl extends Downloader {
                         Gzip.INSTANCE))
                 .build();
         this.mCookies = new HashMap<>();
+    }
+
+    // [Euphrates] Rebuild client live when network settings change
+    public static void reinitWithNetworkSettings(@NonNull final Context context) {
+        if (instance == null) {
+            return;
+        }
+        final OkHttpClient.Builder builder = new OkHttpClient.Builder();
+        EuphratesNetworkHelper.configureClientBuilder(context, builder);
+        instance.client = builder
+                .readTimeout(30, TimeUnit.SECONDS)
+                .addInterceptor(new CompressionInterceptor(
+                        Brotli.INSTANCE,
+                        Gzip.INSTANCE))
+                .build();
     }
 
     @NonNull
@@ -140,7 +160,8 @@ public final class DownloaderImpl extends Downloader {
         final String httpMethod = request.httpMethod();
         final String url = request.url();
         final Map<String, List<String>> headers = request.headers();
-        final byte[] dataToSend = request.dataToSend();
+        final byte[] dataToSend = SearchFilterProtobuf.injectSpParamIfNeeded(
+                url, request.dataToSend());
 
         RequestBody requestBody = null;
         if (dataToSend != null) {
@@ -162,6 +183,10 @@ public final class DownloaderImpl extends Downloader {
             headerValueList.forEach(headerValue ->
                     requestBuilder.addHeader(headerName, headerValue));
         });
+
+        // [Euphrates] Apply YouTube auth cookies/SAPISIDHASH and anti-censorship headers
+        YouTubeAuthManager.applyAuthHeaders(App.getInstance(), url, requestBuilder);
+        EuphratesNetworkHelper.applyRequestHeaders(App.getInstance(), url, requestBuilder);
 
         try (
                 okhttp3.Response response = client.newCall(requestBuilder.build()).execute()

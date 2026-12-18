@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceManager;
 
 import org.schabi.newpipe.R;
+import org.schabi.newpipe.euphrates.playback.CodecPreferenceHelper;
 import org.schabi.newpipe.extractor.MediaFormat;
 import org.schabi.newpipe.extractor.stream.AudioStream;
 import org.schabi.newpipe.extractor.stream.AudioTrackType;
@@ -243,8 +244,9 @@ public final class ListHelper {
         final MediaFormat defaultFormat = getDefaultFormat(context,
                 R.string.default_video_format_key, R.string.default_video_format_value);
 
-        return getSortedStreamVideosList(defaultFormat, showHigherResolutions, videoStreams,
-                videoOnlyStreams, ascendingOrder, preferVideoOnlyStreams);
+        return CodecPreferenceHelper.applyVideoCodecPreference(context,
+                getSortedStreamVideosList(defaultFormat, showHigherResolutions, videoStreams,
+                        videoOnlyStreams, ascendingOrder, preferVideoOnlyStreams));
     }
 
     /**
@@ -321,9 +323,10 @@ public final class ListHelper {
             collectedStreams.remove("");
         }
 
-        // Sort collected streams by name
-        return collectedStreams.values().stream().sorted(getAudioTrackNameComparator())
-                .collect(Collectors.toList());
+        // Sort collected streams by name and apply Euphrates audio codec preference
+        return CodecPreferenceHelper.applyAudioCodecPreference(context,
+                collectedStreams.values().stream().sorted(getAudioTrackNameComparator())
+                        .collect(Collectors.toList()));
     }
 
     /**
