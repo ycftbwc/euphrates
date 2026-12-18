@@ -1,0 +1,93 @@
+name: Euphrates CI
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'README.md'
+      - 'UPSTREAM_SYNC.md'
+      - 'doc/**'
+      - 'fastlane/**'
+      - 'assets/**'
+  workflow_dispatch:
+
+jobs:
+  verify-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v6
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          java-version: 21
+          distribution: 'temurin'
+          cache: 'gradle'
+
+      - name: Run checks and unit tests
+        run: ./gradlew checkDependenciesOrder runCheckstyle runKtlint testDebugUnitTest --stacktrace -DskipFormatKtlint
+
+      - name: Build Debug APK
+        run: ./gradlew assembleDebug --stacktrace -DskipFormatKtlint
+
+      - name: Build Release APKs (ABI splits + universal)
+        run: ./gradlew assembleRelease -PeuphratesAbiSplits=true --stacktrace -DskipFormatKtlint
+
+      - name: Sign Release APKs with ephemeral keystore
+        run: |
+          set -euo pipefail
+          BUILD_TOOLS_DIR="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          echo "Using build-tools: $BUILD_TOOLS_DIR"
+          KEYSTORE="/tmp/euphrates-ephemeral.jks"
+          rm -f "$KEYSTORE"
+          keytool -genkeypair -v \
+            -keystore "$KEYSTORE" \
+            -storepass euphrates_ci_pass \
+            -keypass euphrates_ci_pass \
+            -alias euphrates \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 3650 \
+            -dname "CN=Euphrates, OU=CI, O=Euphrates, L=Unknown, ST=Unknown, C=UN"
+
+          OUT_DIR="build-signed-apks"
+          mkdir -p "$OUT_DIR"
+          for apk in app/build/outputs/apk/release/*.apk; do
+            base="$(basename "$apk" .apk)"
+            base="${base%-unsigned}"
+            aligned="/tmp/${base}-aligned.apk"
+            signed="$OUT_DIR/${base}-signed.apk"
+            "$BUILD_TOOLS_DIR/zipalign" -f -p 4 "$apk" "$aligned"
+            "$BUILD_TOOLS_DIR/apksigner" sign \
+              --ks "$KEYSTORE" \
+              --ks-pass pass:euphrates_ci_pass \
+              --ks-key-alias euphrates \
+              --key-pass pass:euphrates_ci_pass \
+              --out "$signed" \
+              "$aligned"
+            "$BUILD_TOOLS_DIR/apksigner" verify --verbose "$signed"
+          done
+          rm -f "$KEYSTORE"
+          ls -lh "$OUT_DIR"
+
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: euphrates-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+
+      - name: Upload Signed Release APKs
+        uses: actions/upload-artifact@v7
+        with:
+          name: euphrates-release-apks
+          path: build-signed-apks/*.apk

@@ -57,3 +57,14 @@
 
 # See https://github.com/TeamNewPipe/NewPipe/issues/13508
 -keep class org.ocpsoft.prettytime.i18n.Resources* { *; }
+
+## [Euphrates] Keep classes for yt-dlp fallback, Jackson, Conscrypt, and Euphrates modules
+-keep class org.schabi.newpipe.euphrates.** { *; }
+-keep class com.yausername.youtubedl_android.** { *; }
+-keep class com.fasterxml.jackson.** { *; }
+-keep class org.conscrypt.** { *; }
+-dontwarn com.fasterxml.jackson.**
+-dontwarn org.apache.commons.**
+-dontwarn org.conscrypt.**
+-dontwarn java.beans.**
+-dontwarn javax.naming.**
