@@ -27,10 +27,12 @@
     <string-array name="euphrates_ytdlp_channel_entries">
         <item>Stable</item>
         <item>Nightly</item>
+        <item>Master</item>
     </string-array>
     <string-array name="euphrates_ytdlp_channel_values">
         <item>STABLE</item>
         <item>NIGHTLY</item>
+        <item>MASTER</item>
     </string-array>
 
     <string-array name="euphrates_video_codec_entries">

@@ -129,8 +129,13 @@ object EuphratesPrefs {
     }
 
     @JvmStatic
+    fun getYtDlpChannel(context: Context): String {
+        return prefs(context).getString(KEY_YTDLP_CHANNEL, "STABLE") ?: "STABLE"
+    }
+
+    @JvmStatic
     fun isYtDlpNightly(context: Context): Boolean {
-        return prefs(context).getString(KEY_YTDLP_CHANNEL, "STABLE") == "NIGHTLY"
+        return getYtDlpChannel(context) == "NIGHTLY"
     }
 
     @JvmStatic

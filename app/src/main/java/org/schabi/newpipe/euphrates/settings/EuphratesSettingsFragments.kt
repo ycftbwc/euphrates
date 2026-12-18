@@ -93,15 +93,15 @@ class EuphratesExtractorSettingsFragment : BaseEuphratesPreferenceFragment() {
             updatePref.isEnabled = false
             disposables.add(
                 Single.fromCallable {
-                    val nightly = EuphratesPrefs.isYtDlpNightly(requireContext())
-                    YtDlpEngine.update(requireContext(), nightly)
+                    val channel = EuphratesPrefs.getYtDlpChannel(requireContext())
+                    YtDlpEngine.update(requireContext(), channel)
                 }
                     .subscribeOn(Schedulers.io())
                     .observeOn(AndroidSchedulers.mainThread())
                     .subscribe({ msg ->
                         updatePref.isEnabled = true
-                        updatePref.summary = msg
                         Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
+                        refreshVersionSummary(updatePref)
                     }, { err ->
                         updatePref.isEnabled = true
                         updatePref.summary = err.localizedMessage ?: "Update failed"
@@ -113,10 +113,10 @@ class EuphratesExtractorSettingsFragment : BaseEuphratesPreferenceFragment() {
 
     private fun refreshVersionSummary(pref: Preference) {
         disposables.add(
-            Single.fromCallable { YtDlpEngine.getVersion(requireContext()) ?: "Not initialized" }
+            Single.fromCallable { YtDlpEngine.getRuntimeSummary(requireContext()) }
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
-                .subscribe({ ver -> pref.summary = "Installed: $ver" }, { })
+                .subscribe({ summary -> pref.summary = summary }, { })
         )
     }
 

@@ -61,6 +61,9 @@
 ## [Euphrates] Keep classes for yt-dlp fallback, Jackson, Conscrypt, and Euphrates modules
 -keep class org.schabi.newpipe.euphrates.** { *; }
 -keep class com.yausername.youtubedl_android.** { *; }
+-keep class com.yausername.youtubedl_common.** { *; }
+-keep class com.yausername.ffmpeg.** { *; }
+-keep class com.yausername.aria2c.** { *; }
 -keep class com.fasterxml.jackson.** { *; }
 -keep class org.conscrypt.** { *; }
 -keepclassmembers class org.schabi.newpipe.extractor.Info {

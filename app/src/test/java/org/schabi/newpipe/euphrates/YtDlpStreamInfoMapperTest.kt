@@ -1,8 +1,14 @@
 package org.schabi.newpipe.euphrates
 
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.schabi.newpipe.euphrates.ytdlp.YtDlpEngine
 import org.schabi.newpipe.euphrates.ytdlp.YtDlpFormatData
 import org.schabi.newpipe.euphrates.ytdlp.YtDlpMediaData
 import org.schabi.newpipe.euphrates.ytdlp.YtDlpStreamInfoMapper
@@ -66,5 +72,28 @@ class YtDlpStreamInfoMapperTest {
         assertEquals(MediaFormat.WEBMA_OPUS, info.audioStreams[0].format)
         assertEquals(160, info.audioStreams[0].averageBitrate)
         assertTrue(info.hlsUrl.endsWith(".m3u8"))
+    }
+
+    @Test
+    fun parsesZipAppVersionComparesVersionsAndBuildsProxyUrl() {
+        val baos = ByteArrayOutputStream()
+        baos.write("#!/usr/bin/env python3\n".toByteArray(Charsets.UTF_8))
+        ZipOutputStream(baos).use { zos ->
+            zos.putNextEntry(ZipEntry("yt_dlp/version.py"))
+            zos.write("__version__ = '2026.12.12'\n".toByteArray(Charsets.UTF_8))
+            zos.closeEntry()
+        }
+        val ver = YtDlpEngine.readVersionFromZipAppBytes(baos.toByteArray())
+        assertEquals("2026.12.12", ver)
+
+        assertTrue(YtDlpEngine.isBundledNewer("2026.12.12", "2025.11.12"))
+        assertTrue(YtDlpEngine.isBundledNewer("2026.12.12", null))
+        assertFalse(YtDlpEngine.isBundledNewer("2025.11.12", "2026.12.12"))
+        assertFalse(YtDlpEngine.isBundledNewer("2026.12.12", "2026.12.12"))
+
+        assertEquals("http://127.0.0.1:8080", YtDlpEngine.buildProxyUrl("HTTP", "127.0.0.1", 8080))
+        assertEquals("socks5://10.0.0.2:1080", YtDlpEngine.buildProxyUrl("SOCKS", "10.0.0.2", 1080))
+        assertNull(YtDlpEngine.buildProxyUrl("NONE", "127.0.0.1", 1080))
+        assertNull(YtDlpEngine.buildProxyUrl("HTTP", "", 8080))
     }
 }

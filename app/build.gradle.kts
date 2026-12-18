@@ -309,9 +309,11 @@ dependencies {
     implementation(libs.squareup.okhttp.brotli)
     implementation(libs.okhttp.dnsoverhttps)
 
-    // [Euphrates] Conscrypt TLS & yt-dlp fallback
+    // [Euphrates] Conscrypt TLS & yt-dlp runtime stack (library + FFmpeg + Aria2c + QuickJS)
     implementation(libs.conscrypt.android)
     implementation(libs.youtubedl.android.library)
+    implementation(libs.youtubedl.android.ffmpeg)
+    implementation(libs.youtubedl.android.aria2c)
 
     // Media player
     implementation(libs.google.exoplayer.core)

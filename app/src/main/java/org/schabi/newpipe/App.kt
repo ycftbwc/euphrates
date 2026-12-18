@@ -30,6 +30,7 @@ import org.acra.config.CoreConfigurationBuilder
 import org.schabi.newpipe.error.ReCaptchaActivity
 import org.schabi.newpipe.euphrates.backup.ScheduledBackupWorker
 import org.schabi.newpipe.euphrates.network.EuphratesNetworkHelper
+import org.schabi.newpipe.euphrates.ytdlp.YtDlpEngine
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExtractor
@@ -113,8 +114,9 @@ open class App :
         initNotificationChannels()
 
         ServiceHelper.initServices(this)
-        // [Euphrates] Sync scheduled backup worker
+        // [Euphrates] Sync scheduled backup worker & unpack yt-dlp runtime stack
         ScheduledBackupWorker.syncSchedule(this)
+        YtDlpEngine.initAsync(this)
 
         // Initialize image loader
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)

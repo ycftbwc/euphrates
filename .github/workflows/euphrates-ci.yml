@@ -46,6 +46,29 @@ jobs:
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Bundle latest yt-dlp binary into raw resources
+        run: |
+          set -euo pipefail
+          mkdir -p app/src/main/res/raw
+          if curl -fsSL --retry 3 --connect-timeout 15 -o app/src/main/res/raw/ytdlp \
+            "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp"; then
+            python3 - <<'PY'
+          import io, zipfile
+          data = open("app/src/main/res/raw/ytdlp", "rb").read()
+          idx = data.find(b"PK\x03\x04")
+          assert idx >= 0 and len(data) > 500_000, "Invalid yt-dlp zipapp"
+          zf = zipfile.ZipFile(io.BytesIO(data[idx:]))
+          ver = zf.read("yt_dlp/version.py").decode("utf-8", errors="replace")
+          for line in ver.splitlines():
+              if line.startswith("__version__"):
+                  print("Bundled yt-dlp:", line)
+                  break
+          PY
+          else
+            rm -f app/src/main/res/raw/ytdlp
+            echo "Warning: falling back to library-bundled yt-dlp"
+          fi
+
       - name: Run checks, unit tests, and build Release APK
         run: |
           ABI_FLAG="-PeuphratesArm64Only=true"
