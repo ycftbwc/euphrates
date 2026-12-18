@@ -87,10 +87,15 @@ object EuphratesPrefs {
                 if (def.contains(key)) continue
                 when (value) {
                     is Boolean -> editor.putBoolean(key, value)
+
                     is Int -> editor.putInt(key, value)
+
                     is Long -> editor.putLong(key, value)
+
                     is Float -> editor.putFloat(key, value)
+
                     is String -> editor.putString(key, value)
+
                     is Set<*> -> editor.putStringSet(
                         key,
                         value.filterIsInstance<String>().toSet()
