@@ -29,6 +29,7 @@ import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.util.ChannelTabHelper;
 import org.schabi.newpipe.util.ExtractorHelper;
 import org.schabi.newpipe.util.PlayButtonHelper;
+import org.schabi.newpipe.util.ServiceHelper;
 
 import java.util.List;
 import java.util.function.Supplier;
@@ -151,7 +152,8 @@ public class ChannelTabFragment extends BaseListInfoFragment<InfoItem, ChannelTa
                 // once the tab info has been loaded, the parsed data was already saved to cache, so
                 // we can discard any raw data in ReadyChannelTabListLinkHandler and create a
                 // link handler with identical properties, but without any raw data
-                final ListLinkHandlerFactory channelTabLHFactory = result.getService()
+                final ListLinkHandlerFactory channelTabLHFactory = ServiceHelper
+                        .getServiceById(result.getServiceId())
                         .getChannelTabLHFactory();
                 if (channelTabLHFactory != null) {
                     // some services do not have a ChannelTabLHFactory

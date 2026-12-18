@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.AttributeSet
 import android.view.View
 import android.widget.ProgressBar
+import android.widget.TextView
 import androidx.preference.Preference
 import androidx.preference.PreferenceViewHolder
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
@@ -20,6 +21,7 @@ class YtDlpProgressPreference @JvmOverloads constructor(
 ) : Preference(context, attrs, defStyleAttr) {
 
     private var disposable: Disposable? = null
+    private var summaryView: TextView? = null
     private var progressBar: ProgressBar? = null
     private var latest: YtDlpProgress = YtDlpEngine.currentProgress()
 
@@ -35,7 +37,7 @@ class YtDlpProgressPreference @JvmOverloads constructor(
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe({ p ->
                 latest = p
-                bindProgress(p)
+                bindViews(p)
             }, { })
     }
 
@@ -47,17 +49,22 @@ class YtDlpProgressPreference @JvmOverloads constructor(
 
     override fun onBindViewHolder(holder: PreferenceViewHolder) {
         super.onBindViewHolder(holder)
+        summaryView = holder.findViewById(android.R.id.summary) as? TextView
         progressBar = holder.findViewById(R.id.euphrates_ytdlp_progress_bar) as? ProgressBar
-        bindProgress(latest)
+        bindViews(latest)
     }
 
-    private fun bindProgress(p: YtDlpProgress) {
+    private fun bindViews(p: YtDlpProgress) {
         val active = p.phase == YtDlpPhase.CHECKING_UPDATE ||
             p.phase == YtDlpPhase.DOWNLOADING_UPDATE
-        summary = if (p.phase == YtDlpPhase.READY) {
+        val text = if (p.phase == YtDlpPhase.READY) {
             "Ready · ${YtDlpEngine.getRuntimeSummary(context)}"
         } else {
             p.detail
+        }
+        summaryView?.let { sv ->
+            sv.text = text
+            sv.visibility = if (text.isBlank()) View.GONE else View.VISIBLE
         }
         val bar = progressBar ?: return
         if (active) {

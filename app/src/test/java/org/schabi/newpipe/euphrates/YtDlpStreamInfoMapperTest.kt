@@ -8,6 +8,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.schabi.newpipe.euphrates.platforms.EuphratesServices
 import org.schabi.newpipe.euphrates.ytdlp.YtDlpEngine
 import org.schabi.newpipe.euphrates.ytdlp.YtDlpFormatData
 import org.schabi.newpipe.euphrates.ytdlp.YtDlpMediaData
@@ -178,5 +179,53 @@ class YtDlpStreamInfoMapperTest {
         assertEquals(2, parsed.formats.size)
         assertEquals("360p", parsed.formats[0].resolution)
         assertEquals(160, parsed.formats[1].abr)
+    }
+
+    @Test
+    fun mapsBitChuteStyleMp4WithoutCodecOrHeightAndSkipsStoryboards() {
+        val json = """
+            {
+              "id": "TVQJPfxBHVTH",
+              "title": "Sample BitChute",
+              "webpage_url": "https://www.bitchute.com/video/TVQJPfxBHVTH/",
+              "duration": 13,
+              "uploader": "fiquesabendo",
+              "is_live": false,
+              "formats": [
+                {
+                  "format_id": "sb0",
+                  "url": "https://static.example.com/storyboard.mhtml",
+                  "ext": "mhtml",
+                  "vcodec": "none",
+                  "acodec": "none"
+                },
+                {
+                  "format_id": "0",
+                  "url": "https://zn21g5kls-n995b.bitchute.com/liRZI4OguxKY/TVQJPfxBHVTH.mp4",
+                  "ext": "mp4"
+                },
+                {
+                  "format_id": "hd",
+                  "url": "https://cdn.example.com/720.mp4",
+                  "ext": "mp4",
+                  "vcodec": "avc1",
+                  "height": 720
+                }
+              ]
+            }
+        """.trimIndent()
+        val parsed = YtDlpEngine.parseMediaJson(
+            "https://www.bitchute.com/video/TVQJPfxBHVTH/",
+            json
+        )
+        val info = YtDlpStreamInfoMapper.toStreamInfo(
+            EuphratesServices.BITCHUTE_ID,
+            "https://www.bitchute.com/video/TVQJPfxBHVTH/",
+            parsed
+        )
+        assertEquals(2, info.videoStreams.size)
+        assertEquals(0, info.videoOnlyStreams.size)
+        assertEquals("480p", info.videoStreams[0].resolution)
+        assertEquals("720p", info.videoStreams[1].resolution)
     }
 }

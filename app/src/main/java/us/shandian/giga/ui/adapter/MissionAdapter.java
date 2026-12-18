@@ -62,7 +62,7 @@ import org.schabi.newpipe.R;
 import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.error.UserAction;
-import org.schabi.newpipe.extractor.NewPipe;
+import org.schabi.newpipe.euphrates.platforms.EuphratesServices;
 import org.schabi.newpipe.streams.io.StoredFileHelper;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
@@ -572,7 +572,7 @@ public class MissionAdapter extends Adapter<ViewHolder> implements Handler.Callb
 
         Integer service;
         try {
-            service = NewPipe.getServiceByUrl(mission.source).getServiceId();
+            service = EuphratesServices.getServiceByUrl(mission.source).getServiceId();
         } catch (Exception e) {
             service = null;
         }

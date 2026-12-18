@@ -30,7 +30,7 @@ import org.schabi.newpipe.R;
 import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.error.UserAction;
-import org.schabi.newpipe.extractor.NewPipe;
+import org.schabi.newpipe.euphrates.platforms.EuphratesServices;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
 import org.schabi.newpipe.extractor.subscription.SubscriptionExtractor;
 import org.schabi.newpipe.local.subscription.workers.SubscriptionImportInput;
@@ -194,12 +194,15 @@ public class SubscriptionsImportFragment extends BaseFragment {
     private void setupServiceVariables() {
         if (currentServiceId != Constants.NO_SERVICE_ID) {
             try {
-                final SubscriptionExtractor extractor = NewPipe.getService(currentServiceId)
+                final SubscriptionExtractor extractor = EuphratesServices
+                        .getService(currentServiceId)
                         .getSubscriptionExtractor();
-                supportedSources = extractor.getSupportedSources();
-                relatedUrl = extractor.getRelatedUrl();
-                instructionsString = ServiceHelper.getImportInstructions(currentServiceId);
-                return;
+                if (extractor != null) {
+                    supportedSources = extractor.getSupportedSources();
+                    relatedUrl = extractor.getRelatedUrl();
+                    instructionsString = ServiceHelper.getImportInstructions(currentServiceId);
+                    return;
+                }
             } catch (final ExtractionException ignored) {
             }
         }

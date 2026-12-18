@@ -87,6 +87,11 @@ open class App :
             return
         }
 
+        if (isACRASenderServiceProcess()) {
+            Log.i(TAG, "This is an ACRA sender process! Aborting initialization of App[onCreate]")
+            return
+        }
+
         // check if the last used preference version is set
         // to determine whether this is the first app run
         val lastUsedPrefVersion =
@@ -114,7 +119,11 @@ open class App :
 
         ServiceHelper.initServices(this)
         // [Euphrates] Sync scheduled backup worker
-        ScheduledBackupWorker.syncSchedule(this)
+        runCatching {
+            ScheduledBackupWorker.syncSchedule(this)
+        }.onFailure {
+            Log.w(TAG, "Failed to sync scheduled backup", it)
+        }
 
         // Initialize image loader
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)

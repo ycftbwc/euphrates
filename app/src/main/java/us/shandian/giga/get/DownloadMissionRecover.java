@@ -2,7 +2,7 @@ package us.shandian.giga.get;
 
 import android.util.Log;
 
-import org.schabi.newpipe.extractor.NewPipe;
+import org.schabi.newpipe.euphrates.platforms.EuphratesServices;
 import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
 import org.schabi.newpipe.extractor.stream.AudioStream;
@@ -70,7 +70,7 @@ public class DownloadMissionRecover extends Thread {
     private void tryRecover() throws ExtractionException, IOException, HttpError {
         if (mExtractor == null) {
             try {
-                StreamingService svr = NewPipe.getServiceByUrl(mMission.source);
+                StreamingService svr = EuphratesServices.getServiceByUrl(mMission.source);
                 mExtractor = svr.getStreamExtractor(mMission.source);
                 mExtractor.fetchPage();
             } catch (ExtractionException e) {

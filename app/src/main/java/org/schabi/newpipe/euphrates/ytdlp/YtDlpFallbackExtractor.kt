@@ -9,6 +9,7 @@ import org.schabi.newpipe.R
 import org.schabi.newpipe.euphrates.auth.OriginalTitleResolver
 import org.schabi.newpipe.euphrates.auth.YouTubeAuthManager
 import org.schabi.newpipe.euphrates.dearrow.DeArrowClient
+import org.schabi.newpipe.euphrates.platforms.BitChuteRumbleClient
 import org.schabi.newpipe.euphrates.platforms.EuphratesServices
 import org.schabi.newpipe.euphrates.platforms.YtDlpUrlHelper
 import org.schabi.newpipe.euphrates.settings.EuphratesPrefs
@@ -66,7 +67,18 @@ object YtDlpFallbackExtractor {
         } else {
             null
         }
-        val media = YtDlpEngine.extractMediaData(context, url, cookiesFile)
+        val nativeMedia = when {
+            serviceId == EuphratesServices.BITCHUTE_ID ||
+                url.contains("bitchute.com", ignoreCase = true) ->
+                runCatching { BitChuteRumbleClient.extractBitChuteStream(url) }.getOrNull()
+
+            serviceId == EuphratesServices.RUMBLE_ID ||
+                url.contains("rumble.com", ignoreCase = true) ->
+                runCatching { BitChuteRumbleClient.extractRumbleStream(url) }.getOrNull()
+
+            else -> null
+        }
+        val media = nativeMedia ?: YtDlpEngine.extractMediaData(context, url, cookiesFile)
         val mapped = YtDlpStreamInfoMapper.toStreamInfo(serviceId, url, media)
         OriginalTitleResolver.maybeApplyOriginalTitle(context, mapped)
         DeArrowClient.maybeApplyDeArrow(context, mapped)

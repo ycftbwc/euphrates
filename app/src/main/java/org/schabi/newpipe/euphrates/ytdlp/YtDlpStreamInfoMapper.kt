@@ -47,6 +47,13 @@ data class YtDlpMediaData(
 )
 
 object YtDlpStreamInfoMapper {
+    private val AUDIO_EXTS = setOf("m4a", "mp3", "opus", "ogg", "oga", "wav", "flac", "aac", "weba")
+    private val VIDEO_EXTS = setOf("mp4", "webm", "mkv", "mov", "flv", "3gp", "m3u8", "ts")
+    private val NON_MEDIA_EXTS = setOf(
+        "mhtml", "jpg", "jpeg", "png", "webp", "vtt", "srt", "json", "ttml", "srv1", "srv2", "srv3"
+    )
+    private val RESOLUTION_REGEX = Regex("""(\d{3,4}p\d*)""", RegexOption.IGNORE_CASE)
+
     fun toStreamInfo(serviceId: Int, originalUrl: String, data: YtDlpMediaData): StreamInfo {
         val streamType = if (data.isLive) StreamType.LIVE_STREAM else StreamType.VIDEO_STREAM
         val info = StreamInfo(
@@ -80,6 +87,12 @@ object YtDlpStreamInfoMapper {
 
         for (fmt in data.formats) {
             val lowerUrl = fmt.url.lowercase()
+            val extLower = fmt.ext.lowercase()
+            val isExplicitAudioOnly = fmt.vcodec.equals("none", ignoreCase = true)
+            val isExplicitVideoOnly = fmt.acodec.equals("none", ignoreCase = true)
+            if (extLower in NON_MEDIA_EXTS || (isExplicitAudioOnly && isExplicitVideoOnly)) {
+                continue
+            }
             if (hlsUrl.isEmpty() && lowerUrl.contains(".m3u8")) {
                 hlsUrl = fmt.url
             } else if (dashUrl.isEmpty() && lowerUrl.contains(".mpd")) {
@@ -90,13 +103,20 @@ object YtDlpStreamInfoMapper {
             } else {
                 DeliveryMethod.PROGRESSIVE_HTTP
             }
-            val hasVideo = hasCodec(fmt.vcodec) || fmt.height > 0
-            val hasAudio = hasCodec(fmt.acodec)
-            val isExplicitAudioOnly = fmt.vcodec.equals("none", ignoreCase = true)
+            val hasVideo = !isExplicitAudioOnly && (
+                hasCodec(fmt.vcodec) ||
+                    fmt.height > 0 ||
+                    fmt.width > 0 ||
+                    extLower in VIDEO_EXTS ||
+                    lowerUrl.contains(".m3u8") ||
+                    lowerUrl.contains(".mp4")
+                )
+            val hasAudio = !isExplicitVideoOnly &&
+                (hasCodec(fmt.acodec) || extLower in AUDIO_EXTS)
 
             if (isExplicitAudioOnly || (!hasVideo && hasAudio)) {
                 audio.add(buildAudioStream(fmt, delivery))
-            } else if (hasVideo && !hasAudio) {
+            } else if (hasVideo && isExplicitVideoOnly) {
                 videoOnly.add(buildVideoStream(fmt, delivery, isVideoOnly = true))
             } else if (hasVideo) {
                 muxed.add(buildVideoStream(fmt, delivery, isVideoOnly = false))
@@ -164,7 +184,11 @@ object YtDlpStreamInfoMapper {
         if (fmt.height > 0) {
             return if (fmt.fps >= 50) "${fmt.height}p${fmt.fps}" else "${fmt.height}p"
         }
-        return fmt.resolution.ifBlank { "unknown" }
+        val match = RESOLUTION_REGEX.find(fmt.resolution)
+        if (match != null) {
+            return match.groupValues[1].lowercase()
+        }
+        return "480p"
     }
 
     internal fun mapVideoFormat(ext: String, vcodec: String): MediaFormat {

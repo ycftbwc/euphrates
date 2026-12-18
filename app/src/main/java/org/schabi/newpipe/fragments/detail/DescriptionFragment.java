@@ -17,6 +17,7 @@ import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.stream.Description;
 import org.schabi.newpipe.extractor.stream.StreamInfo;
 import org.schabi.newpipe.util.Localization;
+import org.schabi.newpipe.util.ServiceHelper;
 
 import java.util.List;
 
@@ -43,7 +44,7 @@ public class DescriptionFragment extends BaseDescriptionFragment {
     @NonNull
     @Override
     protected StreamingService getService() {
-        return streamInfo.getService();
+        return ServiceHelper.getServiceById(streamInfo.getServiceId());
     }
 
     @Override

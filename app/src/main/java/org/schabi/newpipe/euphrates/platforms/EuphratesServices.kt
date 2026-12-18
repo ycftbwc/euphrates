@@ -238,7 +238,8 @@ private class YtDlpTrendingKioskExtractor(
 }
 
 private fun PlatformSearchItem.toStreamInfoItem(serviceId: Int): StreamInfoItem {
-    return StreamInfoItem(serviceId, url, title, StreamType.VIDEO_STREAM).apply {
+    val type = if (isLive) StreamType.LIVE_STREAM else StreamType.VIDEO_STREAM
+    return StreamInfoItem(serviceId, url, title, type).apply {
         uploaderName = uploader.ifBlank { platform.label }
         duration = BitChuteRumbleClient.parseDurationSeconds(durationText)
         if (thumbnailUrl.isNotBlank()) {

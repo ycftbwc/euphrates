@@ -9,7 +9,9 @@ import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -36,6 +38,7 @@ data class YtDlpProgress(
 
 object YtDlpEngine {
     private val VERSION_REGEX = Regex("""__version__\s*=\s*['"]([^'"]+)['"]""")
+    private val versionCache = ConcurrentHashMap<String, String>()
 
     private const val STABLE_API =
         "https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest"
@@ -176,7 +179,19 @@ object YtDlpEngine {
 
     internal fun readVersionFromZipAppFile(file: File): String? {
         if (!file.exists() || file.length() == 0L) return null
-        return runCatching { readVersionFromZipAppBytes(file.readBytes()) }.getOrNull()
+        val cacheKey = "${file.absolutePath}:${file.length()}:${file.lastModified()}"
+        versionCache[cacheKey]?.let { return it }
+        val version = runCatching {
+            ZipFile(file).use { zf ->
+                val entry = zf.getEntry("yt_dlp/version.py") ?: return@use null
+                val content = zf.getInputStream(entry).use { it.readBytes().toString(Charsets.UTF_8) }
+                VERSION_REGEX.find(content)?.groupValues?.getOrNull(1)
+            }
+        }.getOrNull() ?: runCatching { readVersionFromZipAppBytes(file.readBytes()) }.getOrNull()
+        if (!version.isNullOrBlank()) {
+            versionCache[cacheKey] = version
+        }
+        return version
     }
 
     internal fun readVersionFromZipAppBytes(bytes: ByteArray): String? {

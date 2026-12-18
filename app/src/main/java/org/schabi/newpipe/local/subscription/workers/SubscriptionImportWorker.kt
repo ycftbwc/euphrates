@@ -33,7 +33,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.parcelize.Parcelize
 import org.schabi.newpipe.R
-import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.euphrates.platforms.EuphratesServices
 import org.schabi.newpipe.local.subscription.SubscriptionManager
 import org.schabi.newpipe.streams.io.SharpInputStream
 import org.schabi.newpipe.streams.io.StoredFileHelper
@@ -137,7 +137,7 @@ class SubscriptionImportWorker(
         return withContext(Dispatchers.IO) {
             when (input) {
                 is SubscriptionImportInput.ChannelUrlMode ->
-                    NewPipe.getService(input.serviceId).subscriptionExtractor
+                    EuphratesServices.getService(input.serviceId).subscriptionExtractor
                         .fromChannelUrl(input.url)
                         .map { SubscriptionItem(it.serviceId, it.url, it.name) }
 
@@ -146,7 +146,7 @@ class SubscriptionImportWorker(
                         SharpInputStream(fileHelper.getStream()).use { stream ->
                             val contentType = getInputStreamContentType(fileHelper)
 
-                            NewPipe.getService(input.serviceId).subscriptionExtractor
+                            EuphratesServices.getService(input.serviceId).subscriptionExtractor
                                 .fromInputStream(stream, contentType)
                                 .map { SubscriptionItem(it.serviceId, it.url, it.name) }
                         }
