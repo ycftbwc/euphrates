@@ -177,6 +177,7 @@
 
         <PreferenceScreen
             android:fragment="org.schabi.newpipe.euphrates.settings.EuphratesYouTubeSettingsFragment"
+            android:key="euphrates_pref_screen_youtube"
             android:summary="@string/euphrates_cat_youtube_summary"
             android:title="@string/euphrates_cat_youtube"
             app:iconSpaceReserved="false"
@@ -184,6 +185,7 @@
 
         <PreferenceScreen
             android:fragment="org.schabi.newpipe.euphrates.settings.EuphratesFilterSettingsFragment"
+            android:key="euphrates_pref_screen_filters"
             android:summary="@string/euphrates_cat_filters_summary"
             android:title="@string/euphrates_cat_filters"
             app:iconSpaceReserved="false"
@@ -191,6 +193,7 @@
 
         <PreferenceScreen
             android:fragment="org.schabi.newpipe.euphrates.settings.EuphratesExtractorSettingsFragment"
+            android:key="euphrates_pref_screen_extractor"
             android:summary="@string/euphrates_cat_extractor_summary"
             android:title="@string/euphrates_cat_extractor"
             app:iconSpaceReserved="false"

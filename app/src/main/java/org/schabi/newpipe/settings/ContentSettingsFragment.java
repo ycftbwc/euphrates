@@ -86,7 +86,7 @@ public class ContentSettingsFragment extends BasePreferenceFragment {
 
     @Override
     public boolean onPreferenceTreeClick(final Preference preference) {
-        if (preference.getKey().equals(youtubeRestrictedModeEnabledKey)) {
+        if (youtubeRestrictedModeEnabledKey.equals(preference.getKey())) {
             final Context context = getContext();
             if (context != null) {
                 DownloaderImpl.getInstance().updateYoutubeRestrictedModeCookies(context);

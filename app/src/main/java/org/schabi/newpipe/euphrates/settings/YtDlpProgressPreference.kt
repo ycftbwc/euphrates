@@ -17,7 +17,7 @@ import org.schabi.newpipe.euphrates.ytdlp.YtDlpProgress
 class YtDlpProgressPreference @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
-    defStyleAttr: Int = 0
+    defStyleAttr: Int = androidx.preference.R.attr.preferenceStyle
 ) : Preference(context, attrs, defStyleAttr) {
 
     private var disposable: Disposable? = null
@@ -58,7 +58,9 @@ class YtDlpProgressPreference @JvmOverloads constructor(
         val active = p.phase == YtDlpPhase.CHECKING_UPDATE ||
             p.phase == YtDlpPhase.DOWNLOADING_UPDATE
         val text = if (p.phase == YtDlpPhase.READY) {
-            "Ready · ${YtDlpEngine.getRuntimeSummary(context)}"
+            val summary = runCatching { YtDlpEngine.getRuntimeSummary(context) }
+                .getOrDefault("yt-dlp")
+            "Ready · $summary"
         } else {
             p.detail
         }

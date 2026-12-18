@@ -289,6 +289,7 @@
 
         <PreferenceScreen
             android:fragment="org.schabi.newpipe.euphrates.settings.EuphratesPlaybackSettingsFragment"
+            android:key="euphrates_pref_screen_playback"
             android:summary="@string/euphrates_playback_controls_summary"
             android:title="@string/euphrates_playback_controls_title"
             app:singleLineTitle="false"
@@ -296,6 +297,7 @@
 
         <PreferenceScreen
             android:fragment="org.schabi.newpipe.euphrates.settings.EuphratesDanmakuSettingsFragment"
+            android:key="euphrates_pref_screen_danmaku"
             android:summary="@string/euphrates_danmaku_settings_summary"
             android:title="@string/euphrates_danmaku_settings_title"
             app:singleLineTitle="false"

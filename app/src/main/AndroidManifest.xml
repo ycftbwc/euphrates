@@ -342,18 +342,27 @@
                 <data android:scheme="http" />
                 <data android:scheme="https" />
 
+                <data android:host="dalek.zone" />
+                <data android:host="diode.zone" />
                 <data android:host="eduvid.org" />
+                <data android:host="fediverse.tv" />
                 <data android:host="framatube.org" />
                 <data android:host="indymotion.fr" />
+                <data android:host="makertube.net" />
                 <data android:host="media.assassinate-you.net" />
                 <data android:host="media.fsfe.org" />
                 <data android:host="peertube.co.uk" />
                 <data android:host="peertube.cpy.re" />
                 <data android:host="peertube.fr" />
+                <data android:host="peertube.linuxrocks.online" />
                 <data android:host="peertube.mastodon.host" />
                 <data android:host="peertube.stream" />
+                <data android:host="peertube.tv" />
                 <data android:host="skeptikon.fr" />
+                <data android:host="spectra.video" />
                 <data android:host="tilvids.com" />
+                <data android:host="tube.kockatoo.org" />
+                <data android:host="video.blender.org" />
                 <data android:host="video.lqdn.fr" />
                 <data android:host="video.ploud.fr" />
                 <data android:host="subscribeto.me" />

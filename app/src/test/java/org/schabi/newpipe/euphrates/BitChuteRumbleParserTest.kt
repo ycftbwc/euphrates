@@ -10,6 +10,7 @@ import org.schabi.newpipe.euphrates.platforms.EuphratesServices
 import org.schabi.newpipe.euphrates.platforms.ExternalPlatform
 import org.schabi.newpipe.euphrates.platforms.YtDlpUrlHelper
 import org.schabi.newpipe.extractor.StreamingService
+import org.schabi.newpipe.util.PeertubeHelper
 
 class BitChuteRumbleParserTest {
     @Test
@@ -231,5 +232,162 @@ class BitChuteRumbleParserTest {
         assertFalse(vodData!!.isLive)
         assertEquals(185L, vodData.durationSec)
         assertEquals(2, vodData.formats.size)
+    }
+
+    @Test
+    fun parsesBitChuteChannelStreamCountsAndRumbleChannelsWithPagination() {
+        val bcChannelJson = """
+            {
+              "channel_id": "liRZI4OguxKY",
+              "channel_name": "Fique Sabendo",
+              "description": "Noticias e curiosidades",
+              "channel_url": "/channel/liRZI4OguxKY/",
+              "thumbnail_url": "https://static-3.bitchute.com/live/channel_images/liRZI4OguxKY/avatar.jpg",
+              "subscriber_count": 12450,
+              "is_verified": true
+            }
+        """.trimIndent()
+        val bcCh = BitChuteRumbleClient.parseBitChuteChannelJson(
+            bcChannelJson,
+            "https://www.bitchute.com/channel/fiquesabendo/"
+        )
+        assertNotNull(bcCh)
+        assertEquals("liRZI4OguxKY", bcCh!!.id)
+        assertEquals("Fique Sabendo", bcCh.name)
+        assertEquals("https://www.bitchute.com/channel/liRZI4OguxKY/", bcCh.url)
+        assertEquals(12_450L, bcCh.subscriberCount)
+        assertTrue(bcCh.isVerified)
+
+        val bcCountsJson = """
+            {"view_count": 3251, "like_count": 88, "dislike_count": 4}
+        """.trimIndent()
+        val bcDetailWithAvatar = """
+            {
+              "video_id": "TVQJPfxBHVTH",
+              "video_name": "BitChute Test Video",
+              "description": "Hello BitChute",
+              "duration": "1:05",
+              "view_count": 3251,
+              "thumbnail_url": "https://static-3.bitchute.com/thumb.jpg",
+              "channel": {
+                "channel_id": "liRZI4OguxKY",
+                "channel_name": "Fique Sabendo",
+                "channel_url": "/channel/liRZI4OguxKY/",
+                "thumbnail_url": "https://static-3.bitchute.com/avatar.jpg"
+              }
+            }
+        """.trimIndent()
+        val bcMedia = """
+            {
+              "video_id": "TVQJPfxBHVTH",
+              "media_url": "https://cdn.bitchute.com/TVQJPfxBHVTH.mp4"
+            }
+        """.trimIndent()
+        val bcEnriched = BitChuteRumbleClient.parseBitChuteStreamJson(
+            "https://www.bitchute.com/video/TVQJPfxBHVTH/",
+            bcDetailWithAvatar,
+            bcMedia,
+            bcCountsJson
+        )
+        assertNotNull(bcEnriched)
+        assertEquals(88L, bcEnriched!!.likeCount)
+        assertEquals(4L, bcEnriched.dislikeCount)
+        assertEquals("https://static-3.bitchute.com/avatar.jpg", bcEnriched.uploaderAvatarUrl)
+
+        assertEquals(3_680_000L, BitChuteRumbleClient.parseCompactCount("3.68M"))
+        assertEquals(25_600L, BitChuteRumbleClient.parseCompactCount("25.6K"))
+        assertEquals(1_234L, BitChuteRumbleClient.parseCompactCount("1,234"))
+        assertEquals(-1L, BitChuteRumbleClient.parseCompactCount(""))
+        assertEquals(
+            "https://rumble.com/c/bongino",
+            BitChuteRumbleClient.cleanRumbleUrl("https://rumble.com/c/bongino/?e9s=src_v1")
+        )
+
+        val rumbleChannelHtml = """
+            <html>
+              <head>
+                <meta name="description" content="Official Bongino channel" />
+              </head>
+              <body>
+                <div class="channel-header--container">
+                  <img class="channel-header--backsplash-img" src="https://hugh.cdn.rumble.cloud/banner.png" />
+                  <img class="channel-header--img" src="https://hugh.cdn.rumble.cloud/avatar.jpg" />
+                  <div class="channel-header--title">
+                    <h1>The Dan Bongino Show</h1>
+                    <svg class="channel-header--verified"></svg>
+                    <span>3.68M Followers</span>
+                  </div>
+                </div>
+                <rum-videos-grid>
+                  <script type="application/json">
+                    {
+                      "items": [
+                        {
+                          "title": "Episode 2660",
+                          "url": "https://rumble.com/v7k4m6o-ep2660.html",
+                          "duration": 5297,
+                          "thumb": "https://hugh.cdn.rumble.cloud/ep2660.jpg",
+                          "views": 165490,
+                          "live": false,
+                          "by": {
+                            "name": "The Dan Bongino Show",
+                            "url": "https://rumble.com/c/bongino",
+                            "thumb": "https://hugh.cdn.rumble.cloud/avatar.jpg"
+                          }
+                        }
+                      ]
+                    }
+                  </script>
+                </rum-videos-grid>
+                <a href="/c/bongino/videos?page=2">2</a>
+              </body>
+            </html>
+        """.trimIndent()
+        val rumbleParsed = BitChuteRumbleClient.parseRumbleChannelHtml(
+            rumbleChannelHtml,
+            "https://rumble.com/c/bongino/videos"
+        )
+        assertNotNull(rumbleParsed)
+        val (rInfo, rPage) = rumbleParsed!!
+        assertEquals("c/bongino", rInfo.id)
+        assertEquals("The Dan Bongino Show", rInfo.name)
+        assertEquals("https://hugh.cdn.rumble.cloud/avatar.jpg", rInfo.avatarUrl)
+        assertEquals("https://hugh.cdn.rumble.cloud/banner.png", rInfo.bannerUrl)
+        assertEquals(3_680_000L, rInfo.subscriberCount)
+        assertTrue(rInfo.isVerified)
+        assertEquals("Official Bongino channel", rInfo.description)
+        assertEquals(1, rPage.items.size)
+        assertEquals("Episode 2660", rPage.items[0].title)
+        assertEquals("https://rumble.com/v7k4m6o-ep2660.html", rPage.items[0].url)
+        assertEquals(165_490L, rPage.items[0].viewCount)
+        assertEquals("https://rumble.com/c/bongino/videos?page=2", rPage.nextPageToken)
+
+        assertEquals(
+            StreamingService.LinkType.CHANNEL,
+            EuphratesServices.BitChute.getLinkTypeByUrl(
+                "https://www.bitchute.com/channel/liRZI4OguxKY/"
+            )
+        )
+        assertEquals(
+            StreamingService.LinkType.CHANNEL,
+            EuphratesServices.Rumble.getLinkTypeByUrl("https://rumble.com/c/bongino")
+        )
+        assertEquals(
+            StreamingService.LinkType.CHANNEL,
+            EuphratesServices.Rumble.getLinkTypeByUrl("https://rumble.com/user/test")
+        )
+        assertEquals(
+            StreamingService.LinkType.STREAM,
+            EuphratesServices.Rumble.getLinkTypeByUrl("https://rumble.com/v7k4m6o-sample.html")
+        )
+
+        val defaultUrls = PeertubeHelper.DEFAULT_INSTANCES.map { it.url }
+        assertTrue(defaultUrls.size >= 10)
+        assertTrue(defaultUrls.all { it.startsWith("https://") })
+        assertTrue(defaultUrls.contains("https://framatube.org"))
+        assertTrue(defaultUrls.contains("https://tilvids.com"))
+        assertTrue(defaultUrls.contains("https://makertube.net"))
+        assertTrue(defaultUrls.contains("https://diode.zone"))
+        assertTrue(defaultUrls.contains("https://video.blender.org"))
     }
 }

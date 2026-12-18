@@ -95,35 +95,39 @@ class EuphratesExtractorSettingsFragment : BaseEuphratesPreferenceFragment() {
             YtDlpEngine.observeProgress()
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe({ p ->
+                    val ctx = context ?: return@subscribe
                     val busy = p.phase == YtDlpPhase.CHECKING_UPDATE ||
                         p.phase == YtDlpPhase.DOWNLOADING_UPDATE
                     updatePref.isEnabled = !busy
                     if (busy || p.phase == YtDlpPhase.ERROR) {
                         updatePref.summary = p.detail
                     } else {
-                        updatePref.summary = YtDlpEngine.getRuntimeSummary(requireContext())
+                        updatePref.summary = YtDlpEngine.getRuntimeSummary(ctx)
                     }
                 }, { })
         )
         updatePref.setOnPreferenceClickListener {
+            val clickCtx = context ?: return@setOnPreferenceClickListener false
             updatePref.setSummary(R.string.euphrates_ytdlp_updating)
             updatePref.isEnabled = false
             disposables.add(
                 Single.fromCallable {
-                    val channel = EuphratesPrefs.getYtDlpChannel(requireContext())
-                    YtDlpEngine.update(requireContext(), channel)
+                    val channel = EuphratesPrefs.getYtDlpChannel(clickCtx)
+                    YtDlpEngine.update(clickCtx, channel)
                 }
                     .subscribeOn(Schedulers.io())
                     .observeOn(AndroidSchedulers.mainThread())
                     .subscribe({ msg ->
+                        val ctx = context ?: return@subscribe
                         updatePref.isEnabled = true
-                        Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show()
-                        updatePref.summary = YtDlpEngine.getRuntimeSummary(requireContext())
+                        Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
+                        updatePref.summary = YtDlpEngine.getRuntimeSummary(ctx)
                     }, { err ->
+                        val ctx = context ?: return@subscribe
                         updatePref.isEnabled = true
                         val errMsg = err.localizedMessage ?: "Update failed"
                         updatePref.summary = errMsg
-                        Toast.makeText(requireContext(), errMsg, Toast.LENGTH_LONG).show()
+                        Toast.makeText(ctx, errMsg, Toast.LENGTH_LONG).show()
                     })
             )
             true

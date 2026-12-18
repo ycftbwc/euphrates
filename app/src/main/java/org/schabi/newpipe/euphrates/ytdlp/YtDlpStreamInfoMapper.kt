@@ -32,6 +32,7 @@ data class YtDlpMediaData(
     val description: String = "",
     val uploader: String = "",
     val uploaderUrl: String = "",
+    val uploaderAvatarUrl: String = "",
     val viewCount: Long = -1L,
     val likeCount: Long = -1L,
     val dislikeCount: Long = -1L,
@@ -69,6 +70,16 @@ object YtDlpStreamInfoMapper {
         info.description = Description.of(data.description, Description.Type.PLAIN_TEXT)
         info.uploaderName = data.uploader
         info.uploaderUrl = data.uploaderUrl
+        if (data.uploaderAvatarUrl.isNotBlank()) {
+            info.uploaderAvatars = listOf(
+                Image(
+                    data.uploaderAvatarUrl,
+                    Image.HEIGHT_UNKNOWN,
+                    Image.WIDTH_UNKNOWN,
+                    Image.ResolutionLevel.UNKNOWN
+                )
+            )
+        }
         info.viewCount = data.viewCount
         info.likeCount = data.likeCount
         info.dislikeCount = data.dislikeCount

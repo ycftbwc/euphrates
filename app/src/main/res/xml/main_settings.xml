@@ -56,12 +56,14 @@
     <PreferenceScreen
         android:fragment="org.schabi.newpipe.euphrates.settings.EuphratesSponsorBlockSettingsFragment"
         android:icon="@drawable/ic_sponsor_block"
+        android:key="euphrates_pref_screen_sponsorblock"
         android:title="@string/euphrates_cat_sponsorblock"
         app:iconSpaceReserved="false" />
 
     <PreferenceScreen
         android:fragment="org.schabi.newpipe.euphrates.settings.EuphratesNetworkSettingsFragment"
         android:icon="@drawable/ic_public"
+        android:key="euphrates_pref_screen_network"
         android:title="@string/euphrates_network_title"
         app:iconSpaceReserved="false" />
 

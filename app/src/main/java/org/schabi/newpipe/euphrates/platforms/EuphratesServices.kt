@@ -15,6 +15,7 @@ import org.schabi.newpipe.extractor.StreamingService
 import org.schabi.newpipe.extractor.StreamingService.ServiceInfo.MediaCapability
 import org.schabi.newpipe.extractor.channel.ChannelExtractor
 import org.schabi.newpipe.extractor.channel.tabs.ChannelTabExtractor
+import org.schabi.newpipe.extractor.channel.tabs.ChannelTabs
 import org.schabi.newpipe.extractor.comments.CommentsExtractor
 import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.exceptions.ExtractionException
@@ -139,9 +140,102 @@ private class YtDlpStreamLinkHandlerFactory(
                     path.length > 1 &&
                     !path.startsWith("/trending") &&
                     !path.startsWith("/search") &&
-                    !path.startsWith("/videos")
+                    !path.startsWith("/videos") &&
+                    !path.startsWith("/c/") &&
+                    !path.startsWith("/user/") &&
+                    !path.startsWith("/playlists") &&
+                    !path.startsWith("/browse") &&
+                    !path.startsWith("/category")
         }
     }
+}
+
+private class YtDlpChannelLinkHandlerFactory(
+    private val platform: ExternalPlatform
+) : ListLinkHandlerFactory() {
+    override fun getId(url: String): String {
+        val uri = runCatching { URI(url) }.getOrNull()
+        val path = uri?.path?.trim('/') ?: url.trim('/')
+        return when (platform) {
+            ExternalPlatform.BITCHUTE ->
+                path.removePrefix("channel/").substringBefore('/').trim()
+
+            ExternalPlatform.RUMBLE -> {
+                val segments = path.split('/').filter { it.isNotEmpty() }
+                if (segments.size >= 2 &&
+                    (segments[0].equals("c", true) || segments[0].equals("user", true))
+                ) {
+                    "${segments[0].lowercase()}/${segments[1]}"
+                } else {
+                    path
+                }
+            }
+        }
+    }
+
+    override fun getUrl(
+        id: String,
+        contentFilter: List<String>,
+        sortFilter: String
+    ): String {
+        val trimmed = id.trim()
+        if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+            return if (platform == ExternalPlatform.RUMBLE) {
+                BitChuteRumbleClient.cleanRumbleUrl(trimmed)
+            } else {
+                trimmed
+            }
+        }
+        return when (platform) {
+            ExternalPlatform.BITCHUTE -> {
+                val cleanId = trimmed.removePrefix("channel/").trim('/')
+                "https://www.bitchute.com/channel/$cleanId/"
+            }
+
+            ExternalPlatform.RUMBLE -> {
+                val cleanId = trimmed.trimStart('/')
+                "https://rumble.com/$cleanId"
+            }
+        }
+    }
+
+    override fun onAcceptUrl(url: String): Boolean {
+        val uri = runCatching { URI(url) }.getOrNull() ?: return false
+        val host = uri.host?.lowercase().orEmpty()
+        val path = uri.path?.lowercase().orEmpty()
+        return when (platform) {
+            ExternalPlatform.BITCHUTE ->
+                (host == "bitchute.com" || host.endsWith(".bitchute.com")) &&
+                    path.startsWith("/channel/") &&
+                    path.removePrefix("/channel/").trim('/').isNotEmpty()
+
+            ExternalPlatform.RUMBLE ->
+                (host == "rumble.com" || host.endsWith(".rumble.com")) &&
+                    (
+                        (path.startsWith("/c/") && path.removePrefix("/c/").trim('/').isNotEmpty()) ||
+                            (
+                                path.startsWith("/user/") &&
+                                    path.removePrefix("/user/").trim('/').isNotEmpty()
+                                )
+                        )
+        }
+    }
+}
+
+private class YtDlpChannelTabLinkHandlerFactory(
+    private val channelLH: YtDlpChannelLinkHandlerFactory
+) : ListLinkHandlerFactory() {
+    override fun getId(url: String): String = channelLH.getId(url)
+
+    override fun getUrl(
+        id: String,
+        contentFilter: List<String>,
+        sortFilter: String
+    ): String = channelLH.getUrl(id, contentFilter, sortFilter)
+
+    override fun onAcceptUrl(url: String): Boolean = channelLH.onAcceptUrl(url)
+
+    override fun getAvailableContentFilter(): Array<String> = arrayOf(ChannelTabs.VIDEOS)
 }
 
 private class YtDlpSearchQueryHandlerFactory(
@@ -187,17 +281,105 @@ private class YtDlpKioskLinkHandlerFactory(
     override fun onAcceptUrl(url: String): Boolean = url == "$baseUrl/trending"
 }
 
+private class YtDlpChannelExtractor(
+    service: StreamingService,
+    linkHandler: ListLinkHandler,
+    private val platform: ExternalPlatform,
+    private val channelTabLH: YtDlpChannelTabLinkHandlerFactory
+) : ChannelExtractor(service, linkHandler) {
+    private var info: PlatformChannelInfo? = null
+
+    override fun onFetchPage(downloader: Downloader) {
+        info = BitChuteRumbleClient.fetchChannel(platform, linkHandler.url)
+            ?: throw ExtractionException("Failed to load ${platform.label} channel")
+    }
+
+    override fun getName(): String {
+        assertPageFetched()
+        return info?.name.orEmpty().ifBlank { platform.label }
+    }
+
+    override fun getAvatars(): List<Image> {
+        assertPageFetched()
+        return toImages(info?.avatarUrl)
+    }
+
+    override fun getBanners(): List<Image> {
+        assertPageFetched()
+        return toImages(info?.bannerUrl)
+    }
+
+    override fun getFeedUrl(): String = ""
+
+    override fun getSubscriberCount(): Long {
+        assertPageFetched()
+        return info?.subscriberCount ?: UNKNOWN_SUBSCRIBER_COUNT
+    }
+
+    override fun getDescription(): String {
+        assertPageFetched()
+        return info?.description.orEmpty()
+    }
+
+    override fun getParentChannelName(): String = ""
+
+    override fun getParentChannelUrl(): String = ""
+
+    override fun getParentChannelAvatars(): List<Image> = emptyList()
+
+    override fun isVerified(): Boolean {
+        assertPageFetched()
+        return info?.isVerified ?: false
+    }
+
+    override fun getTabs(): List<ListLinkHandler> {
+        assertPageFetched()
+        val tabId = info?.id?.takeIf { it.isNotBlank() } ?: linkHandler.id
+        return listOf(channelTabLH.fromQuery(tabId, listOf(ChannelTabs.VIDEOS), ""))
+    }
+}
+
+private class YtDlpChannelTabExtractor(
+    service: StreamingService,
+    linkHandler: ListLinkHandler,
+    private val platform: ExternalPlatform
+) : ChannelTabExtractor(service, linkHandler) {
+    private var initialPage: PlatformVideosPage = PlatformVideosPage(emptyList())
+
+    override fun onFetchPage(downloader: Downloader) {
+        initialPage = BitChuteRumbleClient.fetchChannelVideos(platform, linkHandler.url, null)
+    }
+
+    override fun getInitialPage(): InfoItemsPage<InfoItem> {
+        assertPageFetched()
+        val items = initialPage.items.map { it.toStreamInfoItem(serviceId) }
+        val next = initialPage.nextPageToken?.let { Page(it) }
+        return InfoItemsPage(items, next, emptyList())
+    }
+
+    override fun getPage(page: Page?): InfoItemsPage<InfoItem> {
+        val token = page?.url?.takeIf { it.isNotBlank() } ?: return InfoItemsPage.emptyPage()
+        val nextPageData = BitChuteRumbleClient.fetchChannelVideos(
+            platform,
+            linkHandler.url,
+            token
+        )
+        val items = nextPageData.items.map { it.toStreamInfoItem(serviceId) }
+        val next = nextPageData.nextPageToken?.let { Page(it) }
+        return InfoItemsPage(items, next, emptyList())
+    }
+}
+
 private class YtDlpSearchExtractor(
     service: StreamingService,
     linkHandler: SearchQueryHandler,
     private val platform: ExternalPlatform
 ) : SearchExtractor(service, linkHandler) {
-    private var results: List<InfoItem> = emptyList()
+    private var initialPage: PlatformVideosPage = PlatformVideosPage(emptyList())
 
     override fun onFetchPage(downloader: Downloader) {
         val query = searchString.ifBlank { linkHandler.searchString }
-        val items = BitChuteRumbleClient.search(platform, query)
-        results = items.map { it.toStreamInfoItem(serviceId) }
+        initialPage = BitChuteRumbleClient.searchPage(platform, query, null)
     }
 
     override fun getSearchSuggestion(): String = ""
@@ -208,10 +390,19 @@ private class YtDlpSearchExtractor(
 
     override fun getInitialPage(): InfoItemsPage<InfoItem> {
         assertPageFetched()
-        return InfoItemsPage(results, null, emptyList())
+        val items = initialPage.items.map { it.toStreamInfoItem(serviceId) }
+        val next = initialPage.nextPageToken?.let { Page(it) }
+        return InfoItemsPage(items, next, emptyList())
     }
 
-    override fun getPage(page: Page?): InfoItemsPage<InfoItem> = InfoItemsPage.emptyPage()
+    override fun getPage(page: Page?): InfoItemsPage<InfoItem> {
+        val token = page?.url?.takeIf { it.isNotBlank() } ?: return InfoItemsPage.emptyPage()
+        val query = searchString.ifBlank { linkHandler.searchString }
+        val nextPageData = BitChuteRumbleClient.searchPage(platform, query, token)
+        val items = nextPageData.items.map { it.toStreamInfoItem(serviceId) }
+        val next = nextPageData.nextPageToken?.let { Page(it) }
+        return InfoItemsPage(items, next, emptyList())
+    }
 }
 
 private class YtDlpTrendingKioskExtractor(
@@ -220,37 +411,59 @@ private class YtDlpTrendingKioskExtractor(
     kioskId: String,
     private val platform: ExternalPlatform
 ) : KioskExtractor<StreamInfoItem>(service, linkHandler, kioskId) {
-    private var results: List<StreamInfoItem> = emptyList()
+    private var initialPage: PlatformVideosPage = PlatformVideosPage(emptyList())
 
     override fun onFetchPage(downloader: Downloader) {
-        val items = BitChuteRumbleClient.fetchTrending(platform)
-        results = items.map { it.toStreamInfoItem(serviceId) }
+        initialPage = BitChuteRumbleClient.fetchTrendingPage(platform, null)
     }
 
     override fun getName(): String = "Trending"
 
     override fun getInitialPage(): InfoItemsPage<StreamInfoItem> {
         assertPageFetched()
-        return InfoItemsPage(results, null, emptyList())
+        val items = initialPage.items.map { it.toStreamInfoItem(serviceId) }
+        val next = initialPage.nextPageToken?.let { Page(it) }
+        return InfoItemsPage(items, next, emptyList())
     }
 
-    override fun getPage(page: Page?): InfoItemsPage<StreamInfoItem> = InfoItemsPage.emptyPage()
+    override fun getPage(page: Page?): InfoItemsPage<StreamInfoItem> {
+        val token = page?.url?.takeIf { it.isNotBlank() } ?: return InfoItemsPage.emptyPage()
+        val nextPageData = BitChuteRumbleClient.fetchTrendingPage(platform, token)
+        val items = nextPageData.items.map { it.toStreamInfoItem(serviceId) }
+        val next = nextPageData.nextPageToken?.let { Page(it) }
+        return InfoItemsPage(items, next, emptyList())
+    }
+}
+
+private fun toImages(url: String?): List<Image> {
+    val clean = url?.trim().orEmpty()
+    if (clean.isEmpty()) return emptyList()
+    return listOf(
+        Image(
+            clean,
+            Image.HEIGHT_UNKNOWN,
+            Image.WIDTH_UNKNOWN,
+            Image.ResolutionLevel.UNKNOWN
+        )
+    )
 }
 
 private fun PlatformSearchItem.toStreamInfoItem(serviceId: Int): StreamInfoItem {
     val type = if (isLive) StreamType.LIVE_STREAM else StreamType.VIDEO_STREAM
     return StreamInfoItem(serviceId, url, title, type).apply {
         uploaderName = uploader.ifBlank { platform.label }
+        if (this@toStreamInfoItem.uploaderUrl.isNotBlank()) {
+            uploaderUrl = this@toStreamInfoItem.uploaderUrl
+        }
+        if (this@toStreamInfoItem.uploaderAvatarUrl.isNotBlank()) {
+            uploaderAvatars = toImages(this@toStreamInfoItem.uploaderAvatarUrl)
+        }
+        if (this@toStreamInfoItem.viewCount >= 0L) {
+            viewCount = this@toStreamInfoItem.viewCount
+        }
         duration = BitChuteRumbleClient.parseDurationSeconds(durationText)
         if (thumbnailUrl.isNotBlank()) {
-            thumbnails = listOf(
-                Image(
-                    thumbnailUrl,
-                    Image.HEIGHT_UNKNOWN,
-                    Image.WIDTH_UNKNOWN,
-                    Image.ResolutionLevel.UNKNOWN
-                )
-            )
+            thumbnails = toImages(thumbnailUrl)
         }
     }
 }
@@ -264,6 +477,8 @@ private class YtDlpBackedService(
 ) : StreamingService(serviceId, name, capabilities) {
 
     private val streamLH = YtDlpStreamLinkHandlerFactory(platform)
+    private val channelLH = YtDlpChannelLinkHandlerFactory(platform)
+    private val channelTabLH = YtDlpChannelTabLinkHandlerFactory(channelLH)
     private val searchQH = YtDlpSearchQueryHandlerFactory(platform)
     private val kioskLH = YtDlpKioskLinkHandlerFactory(baseUrl)
     private val unsupportedLH = UnsupportedListLinkHandlerFactory()
@@ -272,9 +487,9 @@ private class YtDlpBackedService(
 
     override fun getStreamLHFactory(): LinkHandlerFactory = streamLH
 
-    override fun getChannelLHFactory(): ListLinkHandlerFactory = unsupportedLH
+    override fun getChannelLHFactory(): ListLinkHandlerFactory = channelLH
 
-    override fun getChannelTabLHFactory(): ListLinkHandlerFactory = unsupportedLH
+    override fun getChannelTabLHFactory(): ListLinkHandlerFactory = channelTabLH
 
     override fun getPlaylistLHFactory(): ListLinkHandlerFactory = unsupportedLH
 
@@ -309,11 +524,11 @@ private class YtDlpBackedService(
     }
 
     override fun getChannelExtractor(linkHandler: ListLinkHandler): ChannelExtractor {
-        throw ExtractionException("Channel extraction not supported for ${serviceInfo.name}")
+        return YtDlpChannelExtractor(this, linkHandler, platform, channelTabLH)
     }
 
     override fun getChannelTabExtractor(linkHandler: ListLinkHandler): ChannelTabExtractor {
-        throw ExtractionException("Channel tabs not supported for ${serviceInfo.name}")
+        return YtDlpChannelTabExtractor(this, linkHandler, platform)
     }
 
     override fun getPlaylistExtractor(linkHandler: ListLinkHandler): PlaylistExtractor {
