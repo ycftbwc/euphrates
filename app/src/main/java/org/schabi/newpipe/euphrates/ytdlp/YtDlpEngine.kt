@@ -154,17 +154,13 @@ object YtDlpEngine {
     private fun resolveYtDlpScript(appContext: Context): File {
         val bundled = getBundledYtDlpFile(appContext)
         val updated = getUpdatedYtDlpFile(appContext)
-        if (updated.exists() && updated.length() > 500_000L) {
-            val bundledVer = readVersionFromZipAppFile(bundled)
-            val updatedVer = readVersionFromZipAppFile(updated)
-            if (!updatedVer.isNullOrBlank() &&
-                (!bundled.exists() || !isBundledNewer(bundledVer, updatedVer) &&
-                    updatedVer != bundledVer)
-            ) {
-                return updated
-            }
-        }
-        return bundled
+        if (!updated.exists() || updated.length() <= 500_000L) return bundled
+        val updatedVer = readVersionFromZipAppFile(updated)
+        if (updatedVer.isNullOrBlank()) return bundled
+        val bundledVer = readVersionFromZipAppFile(bundled)
+        val useUpdated = !bundled.exists() ||
+            (!isBundledNewer(bundledVer, updatedVer) && updatedVer != bundledVer)
+        return if (useUpdated) updated else bundled
     }
 
     @JvmStatic

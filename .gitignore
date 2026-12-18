@@ -34,3 +34,6 @@ node_modules/
 **/xcshareddata/WorkspaceSettings.xcsettings
 app/src/main/jniLibs/
 .cache/
+__pycache__/
+*.pyc
+
